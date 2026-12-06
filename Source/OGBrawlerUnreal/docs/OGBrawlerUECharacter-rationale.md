@@ -334,14 +334,16 @@ Since og-input-latency P7-4 the tint is first applied when the sim id is known, 
 
 ## 5. Brawler colour — derived from the sim id on every peer (og-input-latency P7-4)
 
-A brawler's tint is `kBrawlerPalette[paletteIndexFor(id)]` for its `SimCharacterId`, where
-`paletteIndexFor` returns `(toStorageKey(id) - 1) % kBrawlerPaletteCount`. `GetBrawlerColor()`
+A brawler's tint is `vizPalette::kBrawlerPalette[vizPalette::tintIndexFor(id)]` for its `SimCharacterId`,
+where `tintIndexFor` returns `(toStorageKey(id) - 1) % kBrawlerPaletteCount`. The palette, `tintIndexFor` and
+their `static_assert`s live in og-brawler's `Presentation/VizPalette.h` since og-brawler-bevy task 33; before
+that they were in this file, with `tintIndexFor` named paletteIndexFor. `GetBrawlerColor()`
 computes it on every peer from the replicated `SimCharacterIdValue`. Nothing about the colour
 replicates: the engine lane carries only the 1 B id it already carried. The `FLinearColor`
 property this replaced was four floats, 16 B per pawn. While the id is `SimCharacterId::None` the tint is
 `FLinearColor::White`: on the authority before registration assigns the id, on a client before it
-replicates in. A `checkf` at the call keeps `None` out of `paletteIndexFor`, where `0 - 1` would wrap
-to entry 5, a real colour.
+replicates in. `GetBrawlerColor()` forwards to `vizPaletteUImpl::brawlerColor`, which holds that branch, and a
+`checkf` after the branch keeps `None` out of `tintIndexFor`, where `0 - 1` would wrap to entry 5, a real colour.
 
 `ApplyBrawlerColor()` reads `GetBrawlerColor()`, and runs in three places:
 * at the end of `RebuildHumanoidMesh` (G-07), which `PostInitializeComponents` calls. No id exists yet,
@@ -611,8 +613,9 @@ floats (`r`, `g`, `b`): verified.
 the plain `DOREPLIFETIME` no longer hold. `GetBrawlerColor()` derives the tint from the sim id (§5),
 and the colour reaches a client's scoreboard through `SimCharacterIdValue`'s plain registration
 (G-10). The rest stands: the colour is on every peer, it is cosmetic, and the swatch drops the alpha.
-The function is no longer a `FORCEINLINE` member in the header; it is defined in the `.cpp`, beside
-the palette. Its one caller, the scoreboard's gather, needed no edit.
+The function is no longer a `FORCEINLINE` member in the header; it is defined in the `.cpp` (beside
+the palette until og-brawler-bevy task 33 moved the palette to og-brawler, §5). Its one caller outside
+this file, the scoreboard's gather, needed no edit.
 
 `SetAuthoritativeRingoutScore()`:
 
@@ -973,7 +976,9 @@ frame up the yaw and pitch are measured about. It builds the input, and writes t
 4. Only for a seeded pawn: the settings are read from the console variables (`orbitCameraSettingsFromCVars`);
    the target is `dAttackCameraBehaviour::pitchDegFromUEPitchDegrees` of the iso pitch, every frame, so a
    live og.iso.pitch change moves the target and not the seed; the ground and the target up are read (below, tasks 21
-   and 21f); the input is built (guard G-19), with the iso yaw from the same `resolveIsoRotation` call;
+   and 21f); the input is built by og-brawler's `brawlerCameraDirector::soloCameraInput` from the raw values (guard
+   G-23; the conversions are its `BrawlerCameraDirector-guards.md` G-01, this file's G-19 until og-brawler-bevy task
+   48), with the iso pitch and yaw from the same `resolveIsoRotation` call;
    `dAttackCameraBehaviour::integrate` returns the next state; `applyCameraStateToBoom` writes it;
    `ASharedIsometricCameraActor::reportCameraSight` prints the sight readout if one of its inputs changed
    (below, og-ground-aligned-attacks task 17).
@@ -990,7 +995,8 @@ frame up the yaw and pitch are measured about. It builds the input, and writes t
   instead of overwriting: the value is a displacement, so every evaluation between two `Tick`s must count.
   With one evaluation per frame, the normal case, nothing changes.
 * The stick is `getAimStick`, the scheme-routed aim stick (user decision): the right stick, or the left
-  stick in AimRelativeSwapped. Its Y is negated (G-19).
+  stick in AimRelativeSwapped. Its Y is negated, inside `soloCameraInput` (og-brawler `BrawlerCameraDirector-guards.md`
+  G-01); this file passes it raw (G-23).
 * The target up (og-ground-aligned-attacks task 21, user request 2026-11-01: look mode corrects its 60° against the
   slope's normal up to 30°, toward world up on steeper ground and in the air). `BrawlerSimulatable->vizGround()`
   reads the guard body's up and the support flag from this character's visualization snapshot
@@ -1018,8 +1024,9 @@ frame up the yaw and pitch are measured about. It builds the input, and writes t
   easing, 15° to 30.1° turns up the slope as before, and the air and steeper ground hold. On this level the iso yaw (0°,
   Unreal +X) is the 30° faces' up-slope heading, so crossing the crease between them does not move the camera.
 
-**The boom.** The constructor calls `SetUsingAbsoluteRotation(true)`. `applyCameraStateToBoom` writes
-`SetWorldRotation(FRotator(-view.pitchDeg, view.yawDeg, 0))` with
+**The boom.** The constructor calls `SetUsingAbsoluteRotation(true)`. `applyCameraStateToBoom` takes the boom values
+from og-brawler's `brawlerCameraDirector::soloBoom` (since og-brawler-bevy task 48; the same calls in the same
+order) and writes `SetWorldRotation(FRotator(-view.pitchDeg, view.yawDeg, 0))` with
 `view = dAttackCameraBehaviour::worldView(m_cameraState, settings)` and `TargetArmLength` from
 `dAttackCameraBehaviour::boomLength`. While the frame up is world up, `worldView` returns the state's yaw and pitch with
 the same bits, so that is the rotator written before og-ground-aligned-attacks task 21. On a followed slope (task 21b)
@@ -1075,7 +1082,8 @@ unchanged, so a resized window takes effect on the next frame.
 
 **The seed.** `seedCameraBoomAtIsoRotation` reads the iso rotation from `ASharedIsometricCameraActor::resolveIsoRotation`
 (the og.iso.pitch / og.iso.yaw console variables when non-zero, else the iso actor's class defaults,
-pitch −60°, yaw 0°), sets the state with `dAttackCameraBehaviour::seedFromUERotation` (whose yaw is
+pitch −60°, yaw 0°, og-brawler's `brawlerCameraDirector::kIsoPitchDeg` / `kIsoYawDeg`), sets the state with
+`dAttackCameraBehaviour::seedFromUERotation` through `brawlerCameraDirector::soloSeed` (whose yaw is
 `dAttackCameraBehaviour::yawDegFromUEYawDegrees`, the conversion `Tick` also gives `isoYawDeg`), sets `m_cameraBoomSeeded`
 and writes the boom at once. The seed's frame up is world up, so a seed and a re-seed (below) start level. The seed clamps the pitch into og.cam.pitchMin / og.cam.pitchMax, so an iso
 pitch outside the limits starts the camera at the nearest limit.
@@ -1254,3 +1262,30 @@ the three touches replication, and all of them run before any notification can a
 so `SimulatableNetSync` is no more free to change than a property name; a build with a different name does not
 interoperate. Builds from before this task do not interoperate with builds after it either
 (`SimulatableNetSyncComponent-rationale.md` §6).
+
+## 16. The presentation recorder's camera records (og-brawler-bevy task 62, 2026-12-02)
+
+With `og.test.presentationRecord` set (`PresentationRecorderUImpl-rationale.md`), the solo camera writes three records,
+each through a file-local helper (`recordSoloCameraSeed`, `recordSoloCameraIntegrate`, `recordSoloCameraBoom`), with
+the owner `toStorageKey(GetSimCharacterId())` and `PrimaryActorTick`'s actual tick group:
+
+- **`CS`, the seed** (§14), after `seedFromUERotation`: the iso rotation as resolved, the settings and the seeded state.
+- **`CI`, the step**, after `integrate` and before the boom is applied: `DeltaSeconds`, the raw look units, the
+  invert-X flag, the raw aim stick, the block-look flag, the ground as the simulatable reported it (its sim-axes up and
+  whether it was supported) and as converted to Unreal axes, the iso rotation, the settings, the `OrbitCameraInput`
+  built from them, and the state before and after. The replay rebuilds the input from the raw values with
+  `brawlerCameraDirector::soloCameraInput` (this file's arithmetic until og-brawler-bevy task 48) and checks the
+  recorded input, then re-runs `integrate`.
+- **`CB`, the boom**, at the end of `applyCameraStateToBoom`: the target pitch, the viewport aspect, the settings and
+  state it used, the boom rotation, the arm length, and the camera's FOV before, as computed and after.
+
+To record the boom rotation and the aspect, `applyCameraStateToBoom` names them (`boomRotation`, `aspect`) instead of
+building them inside the calls; the values and the calls are the same. Since og-brawler-bevy task 48 the aspect is
+read before `soloBoom` (it needs it), a pure read of the viewport, four statements earlier. The state before `integrate` and the FOV before
+the boom are copied into `recordedBefore` and `recordedFovBefore` under `#if OG_PRESENTATION_RECORDER`.
+
+`Tick` also runs the input script (`tickInputScript`) for the first player controller's character once it is seeded;
+with `og.test.presentationInputScript` empty that call returns at once.
+
+**Humanoid facing is not recorded.** The humanoid mesh's rotation at the end of `Tick` is presentation too, but task 62's
+brief lists the cameras, the visualization seam and the HUD; it is left for a later task.

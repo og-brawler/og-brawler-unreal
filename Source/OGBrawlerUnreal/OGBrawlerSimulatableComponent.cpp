@@ -35,6 +35,7 @@
 #include "OGSimulation/SimulationTimeContext.h"
 #include "OGBrawlerUnreal/OGBrawlerSimulationManager.h"
 #include "OGBrawlerUnreal/InputHistoryVisualizationUImpl.h"
+#include "OGBrawlerUnreal/PresentationRecorderUImpl.h"
 #include "OGSimulation/SimulationFrame.h"
 
 #include "glm/ext/matrix_transform.hpp"
@@ -147,6 +148,84 @@ namespace DAttackTargetVisualizationCVars
 		ECVF_Default);
 }
 
+#if OG_PRESENTATION_RECORDER
+namespace
+{
+	struct RecordingRendererUImpl
+	{
+		DAttackRendererFunctorUImpl inner;
+		const UWorld* world;
+		const FTickFunction* tick;
+		std::uint32_t owner;
+
+		void record(vizDrawList::VizOp op, std::vector<glm::vec3> points, std::vector<float> scalars,
+			std::vector<std::uint32_t> words) const
+		{
+			presentationRecord::VizCall call;
+			call.where = presentationRecorderUImpl::place(world, presentationRecorderUImpl::tickGroupOf(*tick));
+			call.owner = owner;
+			call.op = op;
+			call.points = std::move(points);
+			call.scalars = std::move(scalars);
+			call.words = std::move(words);
+			presentationRecorderUImpl::write(call);
+		}
+
+		void drawLine(glm::vec3 start, glm::vec3 end, unsigned int colorId, float thickness) const
+		{
+			record(vizDrawList::VizOp::Line, { start, end }, { thickness }, { colorId });
+			inner.drawLine(start, end, colorId, thickness);
+		}
+
+		void drawCircleArc(glm::vec3 centerPosition, glm::vec3 direction, float radius, float angle, unsigned int colorId,
+			float thickness) const
+		{
+			record(vizDrawList::VizOp::CircleArc, { centerPosition, direction }, { radius, angle, thickness }, { colorId });
+			inner.drawCircleArc(centerPosition, direction, radius, angle, colorId, thickness);
+		}
+
+		void drawTriangle(glm::vec3 one, glm::vec3 two, glm::vec3 three, unsigned int colorId) const
+		{
+			record(vizDrawList::VizOp::Triangle, { one, two, three }, {}, { colorId });
+			inner.drawTriangle(one, two, three, colorId);
+		}
+
+		void drawPoint(glm::vec3 point) const
+		{
+			record(vizDrawList::VizOp::Point, { point }, {}, {});
+			inner.drawPoint(point);
+		}
+
+		void drawSphere(glm::vec3 position, float radius, unsigned int colorId, float lifetime = -1.f) const
+		{
+			record(vizDrawList::VizOp::Sphere, { position }, { radius, lifetime }, { colorId });
+			inner.drawSphere(position, radius, colorId, lifetime);
+		}
+
+		void drawSolidBox(glm::vec3 position, const glm::mat3& rotation, glm::vec3 extents, unsigned int colorId) const
+		{
+			std::vector<float> columns;
+			for (int column = 0; column < 3; ++column)
+			{
+				for (int row = 0; row < 3; ++row)
+					columns.push_back(rotation[column][row]);
+			}
+			record(vizDrawList::VizOp::SolidBox, { position, extents }, std::move(columns), { colorId });
+			inner.drawSolidBox(position, rotation, extents, colorId);
+		}
+
+		void drawMesh(const std::vector<glm::vec3>& vertices, const std::vector<unsigned int>& indicies, unsigned int colorId,
+			unsigned int alpha = 150) const
+		{
+			std::vector<std::uint32_t> words{ colorId, alpha };
+			words.insert(words.end(), indicies.begin(), indicies.end());
+			record(vizDrawList::VizOp::Mesh, vertices, {}, std::move(words));
+			inner.drawMesh(vertices, indicies, colorId, alpha);
+		}
+	};
+}
+#endif
+
 
 UOGBrawlerSimulatableComponent::UOGBrawlerSimulatableComponent(const FObjectInitializer& ObjectInitializer)
 	: UActorComponent(ObjectInitializer)
@@ -193,9 +272,9 @@ ueSimulatableOwnerRegistration::Initialization UOGBrawlerSimulatableComponent::i
 			return ueSimulatableOwnerRegistration::Initialization::Retry;
 		m_targetVisualizationVolumeIds.push_back(*targetVolume);
 	}
-	m_attackTargetVisualizationState.emplace(m_targetVisualizationVolumeIds);
-	m_attackAimVisualizationState.emplace();
-	m_attackBlockPredictionVisualizationState.emplace(m_targetVisualizationVolumeIds);
+	m_vizStates.target.emplace(m_targetVisualizationVolumeIds);
+	m_vizStates.aim.emplace();
+	m_vizStates.blockPrediction.emplace(m_targetVisualizationVolumeIds);
 
 	return ueSimulatableOwnerRegistration::Initialization::Ready;
 }
@@ -286,142 +365,44 @@ void UOGBrawlerSimulatableComponent::TickComponent(float DeltaTime, enum ELevelT
 	AOGBrawlerSimulationManager* vizManager = AOGBrawlerSimulationManager::instanceFor(GetWorld(), vizIsAuthority);
 	if (vizManager == nullptr)
 		return;
-	if (!vizManager->session().hasGameThreadVizWorld())
-		return;
 
 	const unsigned int ownKey = toStorageKey(simCharacterId());
-	const simulatableBrawler::AllState* const displayVizState = vizManager->session().runtime().findDisplayVizState(ownKey);
-	if (displayVizState == nullptr)
+	// ⛔G-26  docs/OGBrawlerSimulatableComponent-guards.md
+	const brawlerPresentation::PresentationOptions vizOptions{OGBrawlerMovementVisualizationCVars::movementVizEnabled,
+		DAttackTargetVisualizationCVars::legacyEnemyRangeArcsEnabled, brawlerPresentation::kDefaultFacingRule};
+#if OG_PRESENTATION_RECORDER
+	const auto visualizeRecorded = [&]()
+	{
+		presentationRecord::VizBegin begin;
+		begin.where = presentationRecorderUImpl::place(GetWorld(), presentationRecorderUImpl::tickGroupOf(PrimaryComponentTick));
+		begin.owner = ownKey;
+		begin.deltaSeconds = DeltaTime;
+		presentationRecorderUImpl::write(begin);
+		const brawlerPresentation::VisualizedFrame frame = brawlerPresentation::visualizeBrawler(vizManager->session(), ownKey,
+			m_ownerInputCollection, *m_staticData, m_vizStates,
+			RecordingRendererUImpl{ DAttackRendererFunctorUImpl(GetWorld()), GetWorld(), &PrimaryComponentTick, ownKey },
+			LoggingFunctorUImpl(DAttackRadialVisualizationCVars::loggingEnabled), vizOptions, DeltaTime);
+		presentationRecord::VizEnd end;
+		end.where = presentationRecorderUImpl::place(GetWorld(), presentationRecorderUImpl::tickGroupOf(PrimaryComponentTick));
+		end.owner = ownKey;
+		end.drew = frame.state != nullptr;
+		presentationRecorderUImpl::write(end);
+		return frame;
+	};
+#endif
+	const brawlerPresentation::VisualizedFrame visualized =
+#if OG_PRESENTATION_RECORDER
+		presentationRecorderUImpl::active() ? visualizeRecorded() :
+#endif
+		brawlerPresentation::visualizeBrawler(vizManager->session(), ownKey,
+		m_ownerInputCollection, *m_staticData, m_vizStates, DAttackRendererFunctorUImpl(GetWorld()),
+		LoggingFunctorUImpl(DAttackRadialVisualizationCVars::loggingEnabled), vizOptions, DeltaTime);
+	if (visualized.state == nullptr)
 		return;
-	const DisplayClockReading& displayClock = vizManager->session().runtime().getDisplaySnapshot()->clock;
 
 	{
-		const glm::vec3 aimDirection = (m_ownerInputCollection != nullptr) ? m_ownerInputCollection->buildAimDirection() : simFrame::kForward;
-		const glm::vec2 moveStick = (m_ownerInputCollection != nullptr) ? m_ownerInputCollection->getMoveStick() : glm::vec2(0.f);
-		const glm::vec3 moveDirectionWorld = (m_ownerInputCollection != nullptr) ? m_ownerInputCollection->buildMoveDirectionWorld() : simFrame::kRight;
-
-		LoggingFunctorUImpl loggingFunctor(DAttackRadialVisualizationCVars::loggingEnabled);
-		DAttackRendererFunctorUImpl rendererFunctorImpl(GetWorld());
-
-		const simulatableBrawler::AllState& attackSimAllState = *displayVizState;
-		const simulatableBrawler::State* attackSimState = &(attackSimAllState.getState());
-
-		glm::vec3 tmpAimInput = simFrame::kForward;
-		if (m_ownerInputCollection != nullptr && m_ownerInputCollection->hasInputComponent())
-			tmpAimInput = aimDirection;
-
-		{
-
-			dAttackRadialVisualization::Input attackCircularVisualizationInput(DeltaTime,
-				tmpAimInput,
-				rendererFunctorImpl,
-				loggingFunctor);
-			if (dAttackMachineSimulation::isAimRelativeFamily(dAttackMachineSimulation::g_movementScheme.load()))
-			{
-				dAttackRadialVisualization::visualize2(attackCircularVisualizationInput,
-					(*attackSimState).get<dAttackRadialSimulation::State>(),
-					(*attackSimState).get<dAttackRadialSimulation::InitialConditions>(),
-					attackSimAllState.getDerivedState().get<dAttackRadialSimulation::DerivedState>(),
-					m_staticData->m_attackSimulationStaticData,
-					m_visualizationState);
-			}
-			else
-			{
-				dAttackRadialVisualization::visualize(attackCircularVisualizationInput,
-					(*attackSimState).get<dAttackRadialSimulation::State>(),
-					(*attackSimState).get<dAttackRadialSimulation::InitialConditions>(),
-					attackSimAllState.getDerivedState().get<dAttackRadialSimulation::DerivedState>(),
-					m_staticData->m_attackSimulationStaticData,
-					m_visualizationState);
-			}
-
-		}
-
-		// ⛔G-24  docs/OGBrawlerSimulatableComponent-guards.md
-		const bool hasLiveLocalInput =
-			m_ownerInputCollection != nullptr && m_ownerInputCollection->hasInputComponent();
-
-		// ⛔G-25  docs/OGBrawlerSimulatableComponent-guards.md
-		const std::optional<simulatableBrawler::PlayerInput> vizPlayerInput =
-			simulatableBrawler::selectVisualizationInput(
-				hasLiveLocalInput,
-				[this]() { return m_ownerInputCollection->buildLatestVisualizationInput(); },
-				vizManager->session().runtime().getLastRelayedInput(ownKey));
-
-		{
-			if (vizPlayerInput.has_value())
-			{
-				dAttackAimVisualization::Input aimInput(DeltaTime,
-					vizPlayerInput->aimDirection,
-					rendererFunctorImpl,
-					loggingFunctor,
-					vizPlayerInput->moveStick,
-					vizPlayerInput->moveDirectionWorld);
-
-				dAttackAimVisualization::visualize(aimInput,
-					(*attackSimState).get<dAttackRadialSimulation::State>(),
-					(*attackSimState).get<dAttackRadialSimulation::InitialConditions>(),
-					attackSimAllState.getDerivedState().get<dAttackRadialSimulation::DerivedState>(),
-					m_staticData->m_attackSimulationStaticData,
-					(*attackSimState).get<dAttackGuardSimulation::State>(),
-					m_attackAimVisualizationState.value());
-			}
-		}
-
-		{
-			brawlerProjectileVisualization::Input projectileVisualizationInput(
-				rendererFunctorImpl,
-				m_staticData->m_projectileStaticData,
-				displayClock.predictionTick,
-				displayClock.stepDeltaSeconds);
-			brawlerProjectileVisualization::visualize(projectileVisualizationInput,
-				(*attackSimState).get<brawlerProjectileSimulation::State>(),
-				attackSimAllState.getDerivedState().get<brawlerProjectileSimulation::DerivedState>(),
-				m_projectileVisualizationState);
-		}
-
-		// ⛔G-26  docs/OGBrawlerSimulatableComponent-guards.md
-		if (OGBrawlerMovementVisualizationCVars::movementVizEnabled)
-		{
-			brawlerMovementVisualization::Input<DAttackRendererFunctorUImpl> movementVisualizationInput(
-				rendererFunctorImpl);
-			brawlerMovementVisualization::visualize(movementVisualizationInput,
-				(*attackSimState).get<brawlerMovementSimulation::State>(),
-				attackSimAllState.getDerivedState().get<brawlerMovementSimulation::DerivedState>(),
-				m_staticData->m_movementStaticData);
-		}
-
-		{
-			dAttackTargetVisualizationTwo::Input attackTargetVisualizationInput(DeltaTime,
-				tmpAimInput,
-				vizManager->session().editVizQuery(),
-				rendererFunctorImpl,
-				DAttackTargetVisualizationCVars::legacyEnemyRangeArcsEnabled);
-			dAttackTargetVisualizationTwo::visualize(attackTargetVisualizationInput,
-				m_attackTargetVisualizationState.value(),
-				m_staticData->m_attackSimulationStaticData,
-				(*attackSimState).get<dAttackMachineSimulation::State>(),
-				(*attackSimState).get<dAttackRadialSimulation::State>(),
-				(*attackSimState).get<dAttackGuardSimulation::State>());
-		}
-
-		{
-			if (vizPlayerInput.has_value())
-			{
-				dAttackBlockPredictionVisualization::Input blockPredInput(DeltaTime,
-					vizPlayerInput->aimDirection,
-					vizPlayerInput->moveStick,
-					vizPlayerInput->moveDirectionWorld,
-					vizManager->session().getVizReader(),
-					vizManager->session().editVizQuery(),
-					rendererFunctorImpl);
-				dAttackBlockPredictionVisualization::visualize(blockPredInput,
-					m_attackBlockPredictionVisualizationState.value(),
-					m_staticData->m_attackSimulationStaticData,
-					(*attackSimState).get<dAttackRadialSimulation::State>(),
-					(*attackSimState).get<dAttackGuardSimulation::State>());
-			}
-		}
+		const simulatableBrawler::State* attackSimState = &(visualized.state->getState());
+		const std::optional<simulatableBrawler::PlayerInput>& vizPlayerInput = visualized.vizPlayerInput;
 
 		// ⛔G-27  docs/OGBrawlerSimulatableComponent-guards.md
 		if (!inputHistoryVisualizationUImpl::masterEnabled())
@@ -447,7 +428,7 @@ void UOGBrawlerSimulatableComponent::TickComponent(float DeltaTime, enum ELevelT
 				if (rowCharacterId.has_value() && *rowCharacterId == ownCharacterId)
 				{
 					vizManager->inputHistoryFeed().pollInputHistory(*rowCharacterId,
-						displayClock.predictionTick,
+						visualized.predictionTick,
 						dAttackMachineSimulation::g_moveStickDeadzone.load());
 				}
 			}
@@ -465,7 +446,7 @@ void UOGBrawlerSimulatableComponent::TickComponent(float DeltaTime, enum ELevelT
 
 				// ⛔G-30  docs/OGBrawlerSimulatableComponent-guards.md
 				vizManager->inputHistoryFeed().pollInputHistoryLanes(ownCharacterId,
-					displayClock.predictionTick,
+					visualized.predictionTick,
 					(*attackSimState).get<dAttackMachineSimulation::State>().m_currentState,
 					liveInput,
 					inputHistoryVisualizationUImpl::pauseLanesWhileIdle(),
