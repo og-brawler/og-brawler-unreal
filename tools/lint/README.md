@@ -352,10 +352,26 @@ different repository under a different licence.
 > `present` / `EMPTY` / `ABSENT` line per tier before the counts, and a run where
 > **no** tier holds a document is exit 2, not a clean zero.
 
+### The test trees' docs: discovered by root
+
+`-TestDocRoots` names the two test repositories' source roots,
+`Source/OGBrawlerTests/extern/og-brawler-tests/Source` and
+`Source/OGSimulationTests/extern/og-simulation-tests/Source`. A defaulted run lints
+every folder named `docs` below them, beside the tiers above (9 folders on
+2026-12-07). The walk skips the build-output folders the index skips, any `.claude`
+folder and links. The run prints each root (or `ABSENT`) and each folder it found
+(`present` / `EMPTY`).
+
+> **Why roots and not a list.** A test folder gets a `docs` folder with its first
+> rationale doc, and nobody edits a lint for that. Until og-brawler-feature-separation
+> task L1 no test doc was linted by a defaulted run, and the run still said
+> `RESULT: CLEAN`. A list would miss the next new folder; a root finds it.
+
 | Parameter             | Default                          | Purpose |
 | --------------------- | -------------------------------- | ------- |
-| `-DocPaths`           | every `.md` in every tier below  | Documents to lint. |
+| `-DocPaths`           | every `.md` in every tier below, and in every `docs` folder below `-TestDocRoots` | Documents to lint. Given, nothing is discovered. |
 | `-DefaultDocDirs`     | the two tiers above              | Tiers discovered when `-DocPaths` is absent; each one's state is printed. |
+| `-TestDocRoots`       | the two test source roots above  | Roots whose `docs` folders are discovered when `-DocPaths` is absent; each root and folder is printed. |
 | `-ScanRoots`          | `Plugins Source Config docs tools` | Where files and symbols are resolved. |
 | `-RepoRoot`           | two levels above the script      | Root the relative paths resolve against. |
 | `-PathAlias`          | `<core>` → core headers, `<brawler>` → `Source/OGBrawlerUnreal/` | Prefix aliases used inside anchors. |
