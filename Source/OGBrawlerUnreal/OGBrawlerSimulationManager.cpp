@@ -13,7 +13,7 @@
 #include "GameFramework/PlayerController.h"
 
 #include "OGBrawler/SimulatableBrawler.h"
-#include "OGBrawler/DAttackGuardSimulation.h"
+#include "OGBrawler/Guard/DAttackGuardSimulation.h"
 #include "Components/CapsuleComponent.h"
 #include "OGBrawlerUnreal/UEBrawlerNetConfig.h"
 
