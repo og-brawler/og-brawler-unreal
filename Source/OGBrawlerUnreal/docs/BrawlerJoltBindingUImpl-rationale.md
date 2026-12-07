@@ -63,8 +63,10 @@ table and the mask sat outside that pair in the host and sit outside it here.
 
 ## §4 The park snap
 
-`kParkSnap` is `-0.5f * brawlerProjectileSimulation::kParkHeight`: half the projectile pool's park depth, 500
-og-simulation lengths (500 m; it was 50,000 while the simulation ran in centimetres). The Jolt host passes it as the presenter's
+`kParkSnap` is `brawlerBodyParking::kParkSnap`, `-0.5f * brawlerBodyParking::kParkHeight`: half the park depth of the
+projectile pool's bodies, 500 og-simulation lengths (500 m; it was 50,000 while the simulation ran in centimetres). Until
+og-brawler-feature-separation task A2 it was computed here from `brawlerProjectileSimulation::kParkHeight`, and this header
+included the projectile's (`BrawlerBodyParking-rationale.md`). The Jolt host passes it as the presenter's
 `PresentControls::parkSnap` every frame: a body whose two bracketing poses lie farther apart than this is a pooled
 projectile being parked or unparked, and is snapped rather than blended (`TickDriverBackendUImpl-rationale.md` §7). It is
 game configuration in og-simulation lengths, so its name carries no unit (design K9); the old name ended in Cm.
