@@ -17,7 +17,6 @@
 #include "OGBrawlerUnreal/DShapeUImplementation.h"
 #include "OGSimulationUnreal/UEFrameConversion.h"
 #include "OGBrawlerUnreal/OGBrawlerInputCollectionComponent.h"
-#include "OGBrawlerUnreal/DAttackCircleUImplementation.h"
 #include "OGBrawlerUnreal/HumanoidMeshBuilder.h"
 #include "OGBrawlerUnreal/SharedIsometricCameraActor.h"
 #include "OGBrawler/Presentation/BrawlerCameraDirector.h"
@@ -30,8 +29,6 @@
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 #include "OGBrawler/OGBrawlerLog.h"
-#include "OGBrawler/DAttackRadialSequence.h"
-#include "OGBrawler/DAttackRadialSimulation.h"
 #include "OGBrawler/DAttackMachineSimulationRuntimeTweakables.h"
 #include "OGSimulation/DMathUtil.h"
 #include "OGSimulation/BodySlotOccupancy.h"
@@ -213,9 +210,7 @@ dAttackCameraBehaviour::OrbitCameraSettings AOGBrawlerUECharacter::orbitCameraSe
 OGSIM_OPTIMIZE_OFF
 
 AOGBrawlerUECharacter::AOGBrawlerUECharacter()
-	: m_attackTimer(0.f)
-	, m_attackSegments(8)
-	, m_innerRadius(100.f)
+	: m_innerRadius(100.f)
 	, m_outerRadius(300.f)
 	, m_currentAttackAngle(0.f)
 	, m_offsetWithSegmentHalf(false)

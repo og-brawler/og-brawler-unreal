@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <!-- lint-external-ref: UEVizDrawListRenderer -- og-brawler-bevy task 36's planned renderer, not in the tree yet -->
+<!-- lint-external-ref: DAttackCircleUImplementation.cpp -- RETIRED by og-brawler-feature-separation task A1: the uncalled circle drawer, deleted with its header. It must NOT resolve -->
 # DAttackCircularVisualizationUImpl — rationale
 
 Source: `Source/OGBrawlerUnreal/DAttackCircularVisualizationUImpl.cpp` (the declarations are in
@@ -20,11 +21,12 @@ namespace), calls `ueFrame::positionToUe` with `ueWorldAnchor::anchor()` (`UEFra
 eight sites are the line's two ends, the arc's centre, the triangle's vertices, the point, the sphere's centre, the solid
 box's centre and the mesh's vertices. Lengths (thickness, radii), the arc's direction, the box's extents and its rotation
 are not positions and keep their `ueFrame` conversions. One helper, so that og-brawler-bevy task 36, which moves these draw
-calls into `UEVizDrawListRenderer`, moves the conversion with them. At the zero anchor the helper is `ueFrame::vectorToUe`
-bit for bit, ±0 included.
+calls into `UEVizDrawListRenderer`, moves the conversion with them. At the zero anchor the helper is `vectorToUe` (`BasicUeFrame::vectorToUe`,
+through the `ueFrame` alias) bit for bit, ±0 included.
 
-`DAttackCircleUImplementation.cpp` draws with three unanchored `vectorToUe` calls, but nothing calls it (og-brawler-bevy's
-R2 report §1), so task 31 recorded it and did not convert it.
+`DAttackCircleUImplementation.cpp` drew with three unanchored `vectorToUe` calls, but nothing called it (og-brawler-bevy's
+R2 report §1), so task 31 recorded it and did not convert it. og-brawler-feature-separation task A1 deleted it and its
+header.
 
 ## 2. Colours
 

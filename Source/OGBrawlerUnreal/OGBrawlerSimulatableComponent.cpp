@@ -26,7 +26,6 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 
-#include "OGBrawlerUnreal/DAttackCircleUImplementation.h"
 #include "OGBrawlerUnreal/DShapeUImplementation.h"
 #include "OGBrawlerUnreal/OGBrawlerInputCollectionComponent.h"
 #include "OGBrawlerUnreal/OGBrawlerUECharacter.h"
@@ -50,75 +49,11 @@
 
 OGSIM_OPTIMIZE_OFF
 
-namespace DAttackFakeInputCVars
-{
-	bool rightAttackInput = false;
-	static FAutoConsoleVariableRef CRightAttackInput(
-		TEXT("DAttackFakeInput.RightAttack"),
-		rightAttackInput,
-		TEXT("test\n")
-		TEXT("test)"),
-		ECVF_Default);
-
-	bool leftAttackInput = false;
-	static FAutoConsoleVariableRef CLeftAttackInputCVar(
-		TEXT("DAttackFakeInput.LightAttack"),
-		leftAttackInput,
-		TEXT("test\n")
-		TEXT("test)"),
-		ECVF_Default);	
-	
-}
-namespace DAttackRadialSimulationCVars
-{
-	int attackSegments = 16;
-	static FAutoConsoleVariableRef attackSegmentsCVar(
-		TEXT("DAttackRadialSimulation.attackSegments"),
-		attackSegments,
-		TEXT("test)"),
-		ECVF_Default);	
-	
-	float innerRadius = 90.f;
-	static FAutoConsoleVariableRef innerRadiusCVar(
-		TEXT("DAttackRadialSimulation.innerRadius"),
-		innerRadius,
-		TEXT("test)"),
-		ECVF_Default);	
-	
-	float outerRadius = 300.f;
-	static FAutoConsoleVariableRef outerRadiusCVar(
-		TEXT("DAttackRadialSimulation.outerRadius"),
-		outerRadius,
-		TEXT("test)"),
-		ECVF_Default);
-
-	float thickness = 70.f;
-	static FAutoConsoleVariableRef thicknessCVar(
-		TEXT("DAttackRadialSimulation.thickness"),
-		thickness,
-		TEXT("test)"),
-		ECVF_Default);
-
-	bool offsetWithSegmentHalf = true;
-	static FAutoConsoleVariableRef offsetWithSegmentHalfCVar(
-		TEXT("DAttackRadialSimulation.offsetWithSegmentHalf"),
-		offsetWithSegmentHalf,
-		TEXT("test)"),
-		ECVF_Default);
-
-	float forwardRangeMultiplier = 1.f;
-	static FAutoConsoleVariableRef forwardRangeMultiplierCVar(
-		TEXT("DAttackRadialSimulation.forwardRangeMultiplier"),
-		forwardRangeMultiplier,
-		TEXT("test)"),
-		ECVF_Default);
-}
-
 namespace DAttackRadialVisualizationCVars
 {
 	bool loggingEnabled = false;
 	static FAutoConsoleVariableRef loggingEnabledCVar(
-		TEXT("DAttackRadialVisualization.loggingEnabled"),
+		TEXT("OGBrawler.AttackViz.Logging"),
 		loggingEnabled,
 		TEXT("test)"),
 		ECVF_Default);
