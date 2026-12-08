@@ -195,21 +195,9 @@ ueSimulatableOwnerRegistration::Initialization UOGBrawlerSimulatableComponent::i
 	if (!manager.session().hasGameThreadVizWorld())
 		return ueSimulatableOwnerRegistration::Initialization::Ready;
 
-	{
-		QueryVolumeDescriptor targetVisDescriptor{
-			SphereGeometry{m_staticData->m_attackCircle.getOuterRadius() * 2.f},
-			collisionCategory::bodyAndGuard,
-			glm::mat4(1.f),
-			collisionCategory::queryRouting};
-
-		const std::optional<QueryVolumeId> targetVolume = manager.session().registerVizVolume(targetVisDescriptor, owner);
-		if (!targetVolume.has_value())
-			return ueSimulatableOwnerRegistration::Initialization::Retry;
-		m_targetVisualizationVolumeIds.push_back(*targetVolume);
-	}
-	m_vizStates.target.emplace(m_targetVisualizationVolumeIds);
-	m_vizStates.aim.emplace();
-	m_vizStates.blockPrediction.emplace(m_targetVisualizationVolumeIds);
+	if (!brawlerPresentation::registerVizVolumes(m_vizStates, *m_staticData,
+			[&manager, &owner](const QueryVolumeDescriptor& descriptor) { return manager.session().registerVizVolume(descriptor, owner); }))
+		return ueSimulatableOwnerRegistration::Initialization::Retry;
 
 	return ueSimulatableOwnerRegistration::Initialization::Ready;
 }

@@ -87,7 +87,6 @@ private:
 	UOGBrawlerInputCollectionComponent* m_ownerInputCollection = nullptr;
 
 
-	std::vector<QueryVolumeId> m_targetVisualizationVolumeIds;
 	brawlerPresentation::BrawlerVizStates m_vizStates;
 
 	std::optional<simulatableBrawler::StaticData> m_staticData;
