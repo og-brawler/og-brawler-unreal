@@ -610,7 +610,8 @@ the record stays as the reason for the rule, which binds the Jolt adapters the s
 ### `m_staticData` is the ownership root
 
 `simulatableBrawler::StaticData` must be constructed in place and **never copied or moved**. Its
-nested sub-`StaticData` member `m_attackSimulationStaticData` holds references bound to sibling members
+nested sub-`StaticData` `m_attackSimulationStaticData`, in its `brawlerRadial::StaticDataSet` `m_radial` since
+og-brawler-feature-separation task A8, holds references bound to that set's sibling members
 `m_attackSequences` and `m_attackCircle` (`m_guardSimulationStaticData` held one to `m_attackCircle` too, until
 og-brawler-feature-separation task A2). A copy or move would leave those internal references dangling into the
 moved-from original — which is why `StaticData` deletes all four copy and move operations
