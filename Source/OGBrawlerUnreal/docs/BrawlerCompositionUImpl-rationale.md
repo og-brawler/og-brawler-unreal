@@ -9,6 +9,10 @@
 <!-- lint-external-ref: BrawlerStorage -- retired re-export: deleted from AOGBrawlerSimulationManager by og-ue-simulationcomponentandmanagersplit task 24b (it typed one of the feed's const bridges); the table of §2 is task 81's -->
 <!-- lint-external-ref: BrawlerInputResolution -- retired re-export: deleted from AOGBrawlerSimulationManager by og-ue-simulationcomponentandmanagersplit task 24b (it typed one of the feed's const bridges); the table of §2 is task 81's -->
 <!-- lint-external-ref: BrawlerReconciliation -- retired re-export: deleted from AOGBrawlerSimulationManager by og-ue-simulationcomponentandmanagersplit task 24b (it typed one of the feed's const bridges); the table of §2 is task 81's -->
+<!-- lint-external-ref: BrawlerHitDetectionSystem -- RETIRED name: the hit detector's alias (the manager's re-export, then the hook class's private alias, then a local alias in og-brawler's BrawlerSessionGame::emplaceSystems), deleted by og-brawler-feature-separation task A10b. It must NOT resolve -->
+<!-- lint-external-ref: BrawlerSystemsExec -- RETIRED name: the Unreal manager's alias of the systems executor (until og-ue-simulationcomponentandmanagersplit task 24a); the order assert's message named it until og-brawler-feature-separation task A10b deleted the assert. It must NOT resolve -->
+<!-- lint-external-ref: brawlerHitDetection::firesBefore -- RETIRED by og-brawler-feature-separation task A10b: og-brawler's order helper, replaced by og-simulation's declared order; named in history. It must NOT resolve -->
+<!-- lint-external-ref: firesBefore -- RETIRED by og-brawler-feature-separation task A10b: og-brawler's order helper, replaced by the FiresBefore and Requires each detection system declares to og-simulation; named in history. It must NOT resolve -->
 # `BrawlerCompositionUImpl` — rationale
 
 Companion to `Source/OGBrawlerUnreal/BrawlerCompositionUImpl.h` (og-simulationscheduler-withjolt task
@@ -77,7 +81,9 @@ The UImpl kept every old name as a one-line re-export of the member, so none of 
 declarations or uses changed (the table is task 81's). Since og-ue-simulationcomponentandmanagersplit task 24b it kept two, the ones its own code
 still named: `BrawlerHitDetectionSystem` and `ManagerType`, which the two role branches of `BeginPlay` named in their emplaces.
 Since task 27b it keeps none: the start-up is the session's, which names its own manager type, and
-`BrawlerHitDetectionSystem` is the private alias of the hook class `BrawlerSessionGameUImpl`, whose `emplaceSystems` names it.
+`BrawlerHitDetectionSystem` became the private alias of the hook class `BrawlerSessionGameUImpl`, whose `emplaceSystems` named
+it, then (og-brawler-bevy task 1) a local alias in og-brawler's `BrawlerSessionGame::emplaceSystems`, until og-brawler-feature-separation task A10b
+deleted it with the composition's hit detector member: the two detection systems are listed in `Systems` since.
 Task 24a
 deleted six with the members they typed, which are the session's, and kept five; task 24b deleted three more, the
 storage, input-resolution and reconciliation re-exports, which typed the feed's four const bridges and went with them.
@@ -98,11 +104,13 @@ the dependency runs the other way.
 ## 3. The compile-time checks
 
 * **Unreal keeps the pre-move types (og-brawler-bevy task 1).** The order fence in this header: §5.
-* **Detection fires before routing.** The `brawlerHitDetection::firesBefore` `static_assert` under
-  `SystemsExec`, moved here from the UImpl with its message unchanged. The message still names `BrawlerSystemsExec`, the UImpl's re-export of `SystemsExec`.
-  Task 81 swapped the two systems in `SystemsExec` and saw the assert fail. Since og-brawler-bevy task 1 the assert is a
-  member of og-brawler's `BrawlerComposition` with the same message, checked for every instantiation (that file's
-  rationale §3).
+* **Detection fires before routing.** Since og-brawler-feature-separation task A10b og-simulation asserts it: each of og-brawler's two
+  detection systems declares `FiresBefore` and `Requires` naming routing, checked for every instantiation
+  (`BrawlerComposition-rationale.md` §3). Until then it was the `brawlerHitDetection::firesBefore` `static_assert` under
+  `SystemsExec`, moved here from the UImpl with its message unchanged. The message named `BrawlerSystemsExec`, the UImpl's re-export of `SystemsExec`.
+  Task 81 swapped the two systems in `SystemsExec` and saw the assert fail. From og-brawler-bevy task 1 the assert was a
+  member of og-brawler's `BrawlerComposition` with the same message, checked for every instantiation, until A10b deleted
+  it with its helper.
 * **The session's manager is this manager.** Since og-ue-simulationcomponentandmanagersplit task 24a the session's `compositionContractsHold` (og-sim-session's
   `SessionRuntime::compositionContractsHold` since og-session-runtime task 31, the Unreal session's before)
   asserts that the session's private `ManagerType` (this struct's `Manager`; since task 34 the session spells it as
@@ -125,7 +133,8 @@ the dependency runs the other way.
   itself, from this struct's `Simulatables` and `Systems` and its traits' `StaticData` and `EngineTraits`, and asserts
   that each is this struct's `IntegrationExec` and `SystemsExec` (`UESimulationSession-rationale.md` §14, in
   OGSimulationUnreal's docs). Because both are built from the same list, a reordered `Systems` list changes both and
-  passes that row; the `firesBefore` assert above is what fails it when detection no longer precedes routing (§4).
+  passes that row; og-simulation's assert of each detection system's declared order is what fails it when a detection
+  system no longer precedes routing (§4; the `firesBefore` assert above until og-brawler-feature-separation task A10b).
 
 ## 4. The systems list (og-ue-simulationcomponentandmanagersplit tasks 35 and 36)
 
@@ -149,7 +158,8 @@ brawlerRingout::ScoreSystem, brawlerRingout::RespawnSlotSystem>`. It is `Authori
 point another character occupies, by rewriting the wire-carried `brawlerRingout::InitialConditions::spawnSlot` in its
 `preIntegrate` (the respawn tick) and `postIntegrate` (the death tick). Its position in the list is free: no other
 system reads or writes `spawnSlot`, and the score system reads only the ring-out `State` and `DerivedState`, which it does
-not write. The golden harness (`GoldenTraceScene.h`, og-brawler-tests) carries the same four systems in the same order.
+not write. The golden harness (`GoldenTraceScene.h`, og-brawler-tests) carried the same four systems in the same order (and
+takes the composition's own executor since og-brawler-feature-separation task A10b).
 
 **Why og-simulation's `SystemList`, not `SimulatableList`.** `SimulatableList` is the simulatable pack: the systems
 executor takes the simulatables through it, and its `IsSimulatableList` concept gates each system's
@@ -167,8 +177,9 @@ parameters (the simulatable list and the static data), and `apply_t` applies the
 use `apply_t`, which then unpacked only a `SimulatableList`; the `apply<F, SystemList<Ts...>>` specialization is what
 lets it.
 
-**The order.** Firing order is template order (§2), so the list's order is the order the systems fire in. The
-`firesBefore` assert is unchanged and still reads `SystemsExec`; a list that puts routing before detection fails it. Any
+**The order.** Firing order is template order (§2), so the list's order is the order the systems fire in. Since
+og-brawler-feature-separation task A10b a list that puts routing before either detection system fails og-simulation's declared-order
+assert (`BrawlerComposition-rationale.md` §3); until then it failed the `firesBefore` assert, which read `SystemsExec`. Any
 other order of the list is the game's choice (the user's ruling, 2026-10-24: a game chooses its systems and their order)
 and is checked by no row: the session's row compares two types built from the same list.
 
@@ -194,17 +205,21 @@ type, and `Composition::Manager`, `::SystemsExec` and `::Systems` are the instan
 file declares `BrawlerCompositionUImpl` ahead of its definition (a forward declaration of a struct would not compile against an
 alias), so the alias keeps every existing spelling compiling.
 
-**The order fence.** Three `static_assert`s compare the instantiation with the composition spelled out as it was before the move:
+**The order fence.** Three `static_assert`s compare the instantiation with the composition spelled out as it was before the move,
+with the hit detection split into two systems since og-brawler-feature-separation task A10b:
 
 | assert | spelled out |
 |---|---|
-| `Systems` | `SystemList<brawlerHitDetection::System<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>, brawlerHitRouting::System, brawlerRingout::ScoreSystem, brawlerRingout::RespawnSlotSystem>` |
-| `SystemsExec` | `SimulationSystemsExecutor<SimulatableList<SimulatableBrawler>, simulatableBrawler::StaticData, …>` over the same four systems |
+| `Systems` | `SystemList<brawlerRadial::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>, brawlerProjectile::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>, brawlerHitRouting::System, brawlerRingout::ScoreSystem, brawlerRingout::RespawnSlotSystem>` |
+| `SystemsExec` | `SimulationSystemsExecutor<SimulatableList<SimulatableBrawler>, simulatableBrawler::StaticData, …>` over the same five systems |
 | `Manager` | `SimulationManager<SimulationIntegrationExecutor<simulatableBrawler::StaticData, EngineTraits::BodyAdapter, EngineTraits::QueryAdapter, SimulatableBrawler>, SimulationNetSync<SimulatableBrawler>, SimulationInputResolution<SimulatableBrawler>, SimulationReconciliation<SimulatableBrawler>, BrawlerCompositionUImpl::SystemsExec, SimulationObjectStorage<SimulatableBrawler>, simulatableBrawler::StaticData>` |
 
-The third names `BrawlerCompositionUImpl::SystemsExec`, which the second has pinned, so the executor is spelled once. The fence
-keeps any change to Unreal's systems, their order or the manager's arguments from passing silently: `firesBefore` sees only
-detection against routing. *Seen failing (task 1):* the score and respawn-slot systems swapped in og-brawler's list (the first two
+Until A10b the first row was the four systems, one hit detection system over the two adapters first, and the second was the
+executor over them; each assert's message says so. The third names `BrawlerCompositionUImpl::SystemsExec`, which the second
+has pinned, so the executor is spelled once. The fence keeps any change to Unreal's systems, their order or the manager's
+arguments from passing silently: og-simulation's declared-order assert sees only each detection system against routing
+(`firesBefore` saw only detection against routing until A10b), so a swap of the two detection systems passes it and fails
+the fence. *Seen failing (task 1):* the score and respawn-slot systems swapped in og-brawler's list (the first two
 asserts fail, `firesBefore` holds); routing before detection (`firesBefore` and the first two fail); the manager's net-sync and
 input-resolution arguments swapped (the third fails). *The fence's premise, measured (task 1):* the pre-move struct, verbatim
 from this header before step (a) and renamed, compiled beside the alias, and each of its eleven members is the same type as

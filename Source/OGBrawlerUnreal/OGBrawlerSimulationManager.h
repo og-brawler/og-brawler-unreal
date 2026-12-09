@@ -41,7 +41,6 @@
 #include "OGBrawlerUnreal/BrawlerSessionGameUImpl.h"
 #include "OGBrawler/SimulatableBrawlerTypes.h"
 #include "OGBrawler/SimulatableBrawler.h"
-#include "OGBrawler/Attack/BrawlerHitDetectionSystem.h"
 #include "OGBrawler/Attack/BrawlerHitRoutingSystem.h"
 #include "OGBrawler/SimCharacterId.h"
 #include "OGBrawler/BrawlerRingoutSimulation.h"

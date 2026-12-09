@@ -79,6 +79,7 @@
 <!-- lint-external-ref: ChaosPhysicsBodyReaderAdapter::getBodyTransform -- deleted by og-session-runtime task 4 (OGSimulationUnreal's Chaos adapters, factory, tick mapper, time context, the Chaos engine traits and their two docs); kept in the history -->
 <!-- lint-external-ref: m_toEngine -- deleted by og-session-runtime task 4 (OGSimulationUnreal's Chaos adapters, factory, tick mapper, time context, the Chaos engine traits and their two docs); kept in the history -->
 <!-- lint-external-ref: ResimAsFollower -- Unreal Engine / Chaos API name, outside every scan root; its last in-tree code user, OGSimulationUnreal's Chaos spatial query adapter or physics factory, was deleted by og-session-runtime task 4 -->
+<!-- lint-external-ref: BrawlerHitDetectionSystem -- RETIRED name: the hit detector's alias (the manager's re-export, then the hook class's private alias, then a local alias in og-brawler's BrawlerSessionGame::emplaceSystems), deleted by og-brawler-feature-separation task A10b. It must NOT resolve -->
 # `AOGBrawlerSimulationManager` — rationale
 
 New to this code? Start with [SimulationArchitecture.md](SimulationArchitecture.md).
@@ -588,9 +589,10 @@ members, by way of the session's const `owner()`; since task 25 they are the ses
 ### The systems executor's adapters: the brawler's verification (was G-75's)
 
 The systems executor's guard moved to the session (`UESimulationSession-guards.md` G-01, in OGSimulationUnreal's docs;
-og-sim-session's `SessionRuntime-guards.md` G-01 since og-session-runtime task 31): the hit detector,
-`BrawlerComposition::HitDetectionSystem` (og-brawler's template since og-brawler-bevy task 1, which `BrawlerCompositionUImpl`
-instantiates), is emplaced in the start-up from the integration layer's two adapters, and never from the reader: since task
+og-sim-session's `SessionRuntime-guards.md` G-01 since og-session-runtime task 31): the hit detection systems, since
+og-brawler-feature-separation task A10b og-brawler's `brawlerRadial::HitDetectionSystem` and `brawlerProjectile::HitDetectionSystem` in
+`BrawlerComposition::Systems` (one hit detector, the composition's member, from og-brawler-bevy task 1 until then;
+`BrawlerCompositionUImpl` instantiates the composition), are emplaced in the start-up from the integration layer's two adapters, and never from the reader: since task
 27b by the brawler's hook `emplaceSystems`, which the session handed `*m_physAdapter` and `*m_queryAdapter` in each role branch
 of its `beginPlay`, and which og-sim-session's `SessionRuntime::start` hands them once for both roles since og-session-runtime
 task 31 (`BrawlerSessionGameUImpl-rationale.md` §6). Since og-brawler-bevy task 1 the hook forwards to og-brawler's
@@ -640,7 +642,8 @@ og-ue-simulationcomponentandmanagersplit task 24a the session names the composit
 `BrawlerCompositionUImpl`), and this class kept only the two re-exports its own code still named, `BrawlerHitDetectionSystem` and
 `ManagerType` (the two role branches' emplaces in `BeginPlay`), until task 27b moved the start-up into the session: the
 session names its own manager type, and the hit detector's alias became the hook class's (`BrawlerSessionGameUImpl`; since
-og-brawler-bevy task 1 a local alias in og-brawler's `BrawlerSessionGame::emplaceSystems`), so this class keeps none. The others were deleted with the members they typed:
+og-brawler-bevy task 1 a local alias in og-brawler's `BrawlerSessionGame::emplaceSystems`, until og-brawler-feature-separation task A10b
+deleted it), so this class keeps none. The others were deleted with the members they typed:
 by task 24a with the composition, and by task 24b the three that typed the feed's bridges (the storage, reconciliation
 and input-resolution aliases). The
 row that `ManagerType` is the composition's manager moved to the session, which compares its own private manager type with
