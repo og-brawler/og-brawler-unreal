@@ -104,9 +104,11 @@ the dependency runs the other way.
 ## 3. The compile-time checks
 
 * **Unreal keeps the pre-move types (og-brawler-bevy task 1).** The order fence in this header: §5.
-* **Detection fires before routing.** Since og-brawler-feature-separation task A10b og-simulation asserts it: each of og-brawler's two
-  detection systems declares `FiresBefore` and `Requires` naming routing, checked for every instantiation
-  (`BrawlerComposition-rationale.md` §3). Until then it was the `brawlerHitDetection::firesBefore` `static_assert` under
+* **Detection fires before routing.** og-simulation checks it for every instantiation (`BrawlerComposition-rationale.md`
+  §3). Since og-brawler-feature-separation task P5 the order follows from the data: each of og-brawler's two detection
+  systems' pre hooks writes the reported-hits slice routing's pre hook owns, so og-simulation's timeline refuses a
+  list with routing first, or without it. From task A10b until P5 each detection system declared `FiresBefore` and
+  `Requires` naming routing. Until A10b it was the `brawlerHitDetection::firesBefore` `static_assert` under
   `SystemsExec`, moved here from the UImpl with its message unchanged. The message named `BrawlerSystemsExec`, the UImpl's re-export of `SystemsExec`.
   Task 81 swapped the two systems in `SystemsExec` and saw the assert fail. From og-brawler-bevy task 1 the assert was a
   member of og-brawler's `BrawlerComposition` with the same message, checked for every instantiation, until A10b deleted
