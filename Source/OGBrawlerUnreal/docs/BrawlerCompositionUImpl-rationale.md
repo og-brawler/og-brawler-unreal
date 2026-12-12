@@ -12,7 +12,7 @@
 <!-- lint-external-ref: BrawlerHitDetectionSystem -- RETIRED name: the hit detector's alias (the manager's re-export, then the hook class's private alias, then a local alias in og-brawler's BrawlerSessionGame::emplaceSystems), deleted by og-brawler-feature-separation task A10b. It must NOT resolve -->
 <!-- lint-external-ref: BrawlerSystemsExec -- RETIRED name: the Unreal manager's alias of the systems executor (until og-ue-simulationcomponentandmanagersplit task 24a); the order assert's message named it until og-brawler-feature-separation task A10b deleted the assert. It must NOT resolve -->
 <!-- lint-external-ref: brawlerHitDetection::firesBefore -- RETIRED by og-brawler-feature-separation task A10b: og-brawler's order helper, replaced by og-simulation's declared order; named in history. It must NOT resolve -->
-<!-- lint-external-ref: firesBefore -- RETIRED by og-brawler-feature-separation task A10b: og-brawler's order helper, replaced by the FiresBefore and Requires each detection system declares to og-simulation; named in history. It must NOT resolve -->
+<!-- lint-external-ref: firesBefore -- RETIRED by og-brawler-feature-separation task A10b: og-brawler's order helper, replaced by the FiresBefore and Requires each detection system declared to og-simulation from A10b until P5 (og-simulation retired both in P7); named in history. It must NOT resolve -->
 # `BrawlerCompositionUImpl` — rationale
 
 Companion to `Source/OGBrawlerUnreal/BrawlerCompositionUImpl.h` (og-simulationscheduler-withjolt task
@@ -164,8 +164,9 @@ not write. The golden harness (`GoldenTraceScene.h`, og-brawler-tests) carried t
 takes the composition's own executor since og-brawler-feature-separation task A10b).
 
 **Why og-simulation's `SystemList`, not `SimulatableList`.** `SimulatableList` is the simulatable pack: the systems
-executor takes the simulatables through it, and its `IsSimulatableList` concept gates each system's
-`RequiredSimulatables`. A list of systems spelled as a `SimulatableList` would model that concept and read as a list of
+executor takes the simulatables through it, and its `IsSimulatableList` concept gates the list
+`SimulationObjectStorage::projectTo` takes (until og-brawler-feature-separation task P7, which retired that shape, it also
+gated each system's `RequiredSimulatables`). A list of systems spelled as a `SimulatableList` would model that concept and read as a list of
 simulatables, so task 35 declared a minimal list of the brawler's own that carried the pack and nothing else (lead
 ruling, 2026-10-24). Task 36 moved that marker into og-simulation as `SystemList`, beside `SimulatableList` and `apply`,
 with its own `apply` specialization (lead ruling, 2026-10-24); `SimulatableList.h` asserts that `SystemList` does not
