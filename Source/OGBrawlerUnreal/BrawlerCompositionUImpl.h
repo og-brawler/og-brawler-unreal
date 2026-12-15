@@ -13,22 +13,24 @@ static_assert(std::is_same_v<BrawlerCompositionUImpl::Systems,
 	SystemList<
 		brawlerRadial::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
 		brawlerProjectile::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
+		brawlerPulse::HitDetectionSystem,
 		brawlerHitRouting::System,
 		brawlerRingout::ScoreSystem,
 		brawlerRingout::RespawnSlotSystem>>,
-	"BrawlerCompositionUImpl::Systems must be the brawler's five systems in their order: the radial's and the "
-	"projectile's hit detection over the Unreal engine traits' two adapters, hit routing, the ring-out score, the ring-out "
+	"BrawlerCompositionUImpl::Systems must be the brawler's six systems in their order: the radial's and the "
+	"projectile's hit detection over the Unreal engine traits' two adapters, Pulse's hit detection, hit routing, the ring-out score, the ring-out "
 	"respawn slot. Firing order is template order. Was the four systems before og-brawler-bevy task 1 moved the composition "
 	"into og-brawler, with one hit detection system for both attacks until og-brawler-feature-separation task A10b split it.");
 static_assert(std::is_same_v<BrawlerCompositionUImpl::SystemsExec,
 	SimulationSystemsExecutor<SimulatableList<SimulatableBrawler>, simulatableBrawler::StaticData,
 		brawlerRadial::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
 		brawlerProjectile::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
+		brawlerPulse::HitDetectionSystem,
 		brawlerHitRouting::System,
 		brawlerRingout::ScoreSystem,
 		brawlerRingout::RespawnSlotSystem>>,
 	"BrawlerCompositionUImpl::SystemsExec must be the systems executor over the brawler's simulatables and static data, "
-	"with the five systems in that order. Was the executor before og-brawler-bevy task 1, with the four systems of one hit "
+	"with the six systems in that order. Was the executor before og-brawler-bevy task 1, with the four systems of one hit "
 	"detection system until og-brawler-feature-separation task A10b.");
 static_assert(std::is_same_v<BrawlerCompositionUImpl::Manager,
 	SimulationManager<

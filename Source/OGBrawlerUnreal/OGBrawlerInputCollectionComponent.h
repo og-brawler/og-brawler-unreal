@@ -103,6 +103,7 @@ private:
 	void onLook(const FInputActionValue& Value);
 	void onBlockLook(const FInputActionValue& Value);
 	void onHoldGuard(const FInputActionValue& Value);
+	void onPulse(const FInputActionValue& Value);
 	void onLeftAttack(const FInputActionValue& Value);
 	void onRightAttack(const FInputActionValue& Value);
 	void onSetSchemeCameraRelative(const FInputActionValue& Value);

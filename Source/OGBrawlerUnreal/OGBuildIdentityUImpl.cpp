@@ -144,7 +144,7 @@ constexpr simWireToken::Token kWireToken =
 	simWireToken::join({ simWireToken::kSimFragment, UEBrawlerNetConfig::kSimNetWireTokenFragment,
 		UEBrawlerNetConfig::kGameWireTokenFragment });
 
-static_assert(kWireToken.view() == "r3.b3.e2.ro1.ck2.pl1.g15",
+static_assert(kWireToken.view() == "r3.b3.e2.ro1.ck2.pl1.g16",
 	"Was the wire token built here from the six version constants (og-sim-metres-yup task 15, og-input-latency P5-6, "
 	"og-time-dilation task 2); og-session-runtime task 21 joins og-simulation's and og-sim-net's fragments instead, and "
 	"og-brawler-feature-separation task W4b adds the game's g<state version> last (was c15.r3.b3.e2.ro1.ck2.pl1). A "
