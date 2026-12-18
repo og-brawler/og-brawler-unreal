@@ -58,7 +58,6 @@ void UOGBrawlerInputCollectionComponent::setupBindings(UEnhancedInputComponent* 
 	UInputAction* LookAction        = m_inputTranslator.getAction(dInput::gameMapping::Look);
 	UInputAction* BlockLookAction   = m_inputTranslator.getAction(dInput::gameMapping::BlockLook);
 	UInputAction* HoldGuardAction   = m_inputTranslator.getAction(dInput::gameMapping::HoldGuard);
-	UInputAction* PulseAction       = m_inputTranslator.getAction(dInput::gameMapping::Pulse);
 	UInputAction* LeftAttackAction  = m_inputTranslator.getAction(dInput::gameMapping::LeftAttack);
 	UInputAction* RightAttackAction = m_inputTranslator.getAction(dInput::gameMapping::RightAttack);
 	UInputAction* SetSchemeCameraRelativeAction  = m_inputTranslator.getAction(dInput::gameMapping::SetSchemeCameraRelative);
@@ -80,8 +79,6 @@ void UOGBrawlerInputCollectionComponent::setupBindings(UEnhancedInputComponent* 
 	ic->BindAction(BlockLookAction,   ETriggerEvent::Started,    this, &UOGBrawlerInputCollectionComponent::onBlockLook);
 	ic->BindAction(HoldGuardAction,   ETriggerEvent::Triggered,  this, &UOGBrawlerInputCollectionComponent::onHoldGuard);
 	ic->BindAction(HoldGuardAction,   ETriggerEvent::Completed,  this, &UOGBrawlerInputCollectionComponent::onHoldGuard);
-	ic->BindAction(PulseAction,       ETriggerEvent::Triggered,  this, &UOGBrawlerInputCollectionComponent::onPulse);
-	ic->BindAction(PulseAction,       ETriggerEvent::Completed,  this, &UOGBrawlerInputCollectionComponent::onPulse);
 	ic->BindAction(LeftAttackAction,  ETriggerEvent::Triggered,  this, &UOGBrawlerInputCollectionComponent::onLeftAttack);
 	ic->BindAction(LeftAttackAction,  ETriggerEvent::Completed,  this, &UOGBrawlerInputCollectionComponent::onLeftAttack);
 	ic->BindAction(RightAttackAction, ETriggerEvent::Triggered,  this, &UOGBrawlerInputCollectionComponent::onRightAttack);
@@ -273,11 +270,6 @@ void UOGBrawlerInputCollectionComponent::onBlockLook(const FInputActionValue& /*
 void UOGBrawlerInputCollectionComponent::onHoldGuard(const FInputActionValue& Value)
 {
 	m_input.setHoldGuard(Value.Get<bool>());
-}
-
-void UOGBrawlerInputCollectionComponent::onPulse(const FInputActionValue& Value)
-{
-	m_input.setPulse(Value.Get<bool>());
 }
 
 namespace

@@ -280,7 +280,6 @@ predicts different movement from a 14 peer on slopes, rims and creases and after
 | the same, with the projectile guard rule (after og-ground-aligned-attacks task 20b) | 14 | 3 | 3 | c14.r3.b3 |
 | the same, with the movement's support law v2 (after og-ground-aligned-attacks task 36; shipped) | 15 | 3 | 3 | c15.r3.b3 |
 | the same; the correction's version is the brawler's declared state version, the token's last field (after og-brawler-feature-separation task W4b) | 15 | 3 | 3 | r3.b3 … g15 |
-| the same, with Pulse appended (og-brawler-feature-separation task X1; a temporary test feature, removed by X2) | 16 | 3 | 3 | r3.b3 … g16 |
 
 The ring and the bundle carry the brawler's input, whose world vectors are directions with no length (the aim
 is checked to be a unit vector, the move direction comes from the stick), so only the axis changed them. The
@@ -337,7 +336,7 @@ Since og-session-runtime task 21 each module exports its own fields as one compi
 `OGBuildIdentityUImpl.cpp` joins them with og-simulation's `simWireToken::join` (`SimWireToken.h`): og-simulation's
 `simWireToken::kSimFragment`, `r3.b3.e2` from its three versions (`c15.r3.b3.e2` from four until W4b), then og-sim-net's `ogsimnet::kWireTokenFragment`,
 `ro1.ck2.pl1` from its roster, clock and local-player versions (`OGSimNet-rationale.md` §7), then the game's own
-`UEBrawlerNetConfig::kGameWireTokenFragment`, `g16` from the brawler's declared state version (since W4b; until then the
+`UEBrawlerNetConfig::kGameWireTokenFragment`, `g15` from the brawler's declared state version (since W4b; until then the
 game had no field of its own). It reaches
 og-sim-net only through `UEBrawlerNetConfig.h`, its binding to og-sim-net, which carries that fragment as
 `UEBrawlerNetConfig::kSimNetWireTokenFragment`, so `OGBuildIdentityUImpl.cpp` includes none of `SimNetClock.h`,
@@ -347,7 +346,7 @@ includes all three to build the fragment (`BrawlerSessionTraitsUImpl.h`, which t
 `UEBrawlerNetConfig.h` too). The token is still built at compile time from seven versions (six constants and, since W4b,
 the brawler's declaration in place of og-simulation's correction constant), so it cannot disagree with the
 compiled codecs, envelope, roster, clock, local-player body and state. A `static_assert` beside it pins the whole token to
-`r3.b3.e2.ro1.ck2.pl1.g16` (`c15.r3.b3.e2.ro1.ck2.pl1` until W4b; `…g15` until X1): a version bump in any module, or of the brawler's
+`r3.b3.e2.ro1.ck2.pl1.g15` (`c15.r3.b3.e2.ro1.ck2.pl1` until W4b): a version bump in any module, or of the brawler's
 declared state version, fails the game's build there until that string and this section are updated, and the module's own test pins its fragment the same way (`SimWireTokenTest.cpp` in og-simulation-tests,
 `SimNetVersionTest.cpp` in og-sim-net's tests). The format and the 32-character buffer are og-simulation's now: its
 test writes the longest six-field token, `c255.r255.b255.e255.ro255.ck255` (31 characters); those rows were this
@@ -398,7 +397,7 @@ knobs existed (og-sim-metres-yup tasks 15 to 23) the two values came from them, 
 which the server refuses as `Missing`. The empty case is detected before FParse::Value is called: that
 function skips whitespace after the `=` (engine Parse.cpp:306-308) and would read the next argument as the
 token. The process logs one Warning at start-up, "OGBuildIdentity: -OGWireTokenOverride: this process
-presents the wire token '<token>' at login instead of r3.b3.e2.ro1.ck2.pl1.g16.", and its start line keeps the compiled
+presents the wire token '<token>' at login instead of r3.b3.e2.ro1.ck2.pl1.g15.", and its start line keeps the compiled
 token. The switch is compiled out of Shipping (`#if !UE_BUILD_SHIPPING`). It is read from the command line
 because the login options are built before any console command a test could send to the client.
 <!-- lint-external-ref: correctionStateBuffer::kWireFormatVersion -- deleted by og-brawler-feature-separation task W4b (og-simulation's correction-state constant; the brawler declares its state version since W3); kept in the history -->
