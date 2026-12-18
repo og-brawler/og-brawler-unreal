@@ -171,11 +171,11 @@ takes the composition's own executor since og-brawler-feature-separation task A1
 **Why og-simulation's `SystemList`, not `SimulatableList`.** `SimulatableList` is the simulatable pack: the systems
 executor takes the simulatables through it, and its `IsSimulatableList` concept gates the list
 `SimulationObjectStorage::projectTo` takes (until og-brawler-feature-separation task P7, which retired that shape, it also
-gated each system's `RequiredSimulatables`). A list of systems spelled as a `SimulatableList` would model that concept and read as a list of
-simulatables, so task 35 declared a minimal list of the brawler's own that carried the pack and nothing else (lead
-ruling, 2026-10-24). Task 36 moved that marker into og-simulation as `SystemList`, beside `SimulatableList` and `apply`,
-with its own `apply` specialization (lead ruling, 2026-10-24); `SimulatableList.h` asserts that `SystemList` does not
-model `IsSimulatableList`.
+gated each system's `RequiredSimulatables`). A list of systems spelled as a `SimulatableList` would model that concept and read
+as a list of simulatables, so task 35 declared a minimal list of the brawler's own that carried the pack and nothing else (lead
+ruling, 2026-10-24). Task 36 moved that marker into og-simulation as `SystemList`, beside `SimulatableList` and `apply`, with
+its own `apply` specialization (lead ruling, 2026-10-24); `SimulatableList.h` asserts that `SystemList` does not model
+`IsSimulatableList`.
 
 **Why inside the struct.** Only the struct's name reaches file scope (`⛔G-01`), so the expander `SystemsExecFor` is a
 member alias template, as `IntegrationExecFor` is.
