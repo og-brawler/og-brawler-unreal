@@ -9,27 +9,6 @@
 
 using BrawlerCompositionUImpl = BrawlerComposition<EngineTraits>;
 
-static_assert(std::is_same_v<BrawlerCompositionUImpl::Systems,
-	SystemList<
-		brawlerRadial::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
-		brawlerProjectile::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
-		brawlerHitRouting::System,
-		brawlerRingout::ScoreSystem,
-		brawlerRingout::RespawnSlotSystem>>,
-	"BrawlerCompositionUImpl::Systems must be the brawler's five systems in their order: the radial's and the "
-	"projectile's hit detection over the Unreal engine traits' two adapters, hit routing, the ring-out score, the ring-out "
-	"respawn slot. Firing order is template order. Was the four systems before og-brawler-bevy task 1 moved the composition "
-	"into og-brawler, with one hit detection system for both attacks until og-brawler-feature-separation task A10b split it.");
-static_assert(std::is_same_v<BrawlerCompositionUImpl::SystemsExec,
-	SimulationSystemsExecutor<SimulatableList<SimulatableBrawler>, simulatableBrawler::StaticData,
-		brawlerRadial::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
-		brawlerProjectile::HitDetectionSystem<EngineTraits::BodyAdapter, EngineTraits::QueryAdapter>,
-		brawlerHitRouting::System,
-		brawlerRingout::ScoreSystem,
-		brawlerRingout::RespawnSlotSystem>>,
-	"BrawlerCompositionUImpl::SystemsExec must be the systems executor over the brawler's simulatables and static data, "
-	"with the five systems in that order. Was the executor before og-brawler-bevy task 1, with the four systems of one hit "
-	"detection system until og-brawler-feature-separation task A10b.");
 static_assert(std::is_same_v<BrawlerCompositionUImpl::Manager,
 	SimulationManager<
 		SimulationIntegrationExecutor<simulatableBrawler::StaticData, EngineTraits::BodyAdapter, EngineTraits::QueryAdapter,
@@ -41,5 +20,7 @@ static_assert(std::is_same_v<BrawlerCompositionUImpl::Manager,
 		SimulationObjectStorage<SimulatableBrawler>,
 		simulatableBrawler::StaticData>>,
 	"BrawlerCompositionUImpl::Manager must be the simulation manager it was before og-brawler-bevy task 1: the integration "
-	"executor over the Unreal engine traits' adapters, the three peers and the storage over the brawler, the systems "
-	"executor pinned above and the brawler's static data.");
+	"executor over the Unreal engine traits' adapters, the three peers and the storage over the brawler, the composition's "
+	"own systems executor (BrawlerCompositionUImpl::SystemsExec, whose systems list og-brawler-tests' "
+	"BrawlerCompositionTest.cpp pins for every engine; this header's Systems and SystemsExec asserts pinned it here until "
+	"og-brawler-feature-separation task G2c deleted them) and the brawler's static data.");
