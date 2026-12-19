@@ -57,8 +57,9 @@ side and 0.42 / 0.96 m on the simulation's: change both together.
 ⚠ The `checkf` compiles out when `DO_CHECK == 0`, and a Shipping build would then run with a
 capsule whose size disagrees with the simulation's.
 
-**What breaks if the tag moves.** The mirror is also quoted by line in `SimulatableBrawlerTypes.h`
-and `BrawlerMovementSimulation-rationale.md`. Neither is checked.
+**What breaks if the tag moves.** The mirror is also stated in `SimulatableBrawlerTypes-rationale.md`
+§8.5 (the header's comment until og-brawler-feature-separation G3, 2026-12-19) and quoted by line in
+`BrawlerMovementSimulation-rationale.md`. Neither is checked.
 
 ---
 

@@ -9,7 +9,6 @@
 #include "Runtime/Engine/Classes/Components/SphereComponent.h"
 
 #include "DVolume/DVolumeAsset.h"
-#include "OGBrawler/DAttackCircle.h"
 #include "OGBrawler/DAttackCamera.h"
 
 #include "Runtime/Engine/Classes/Components/SplineComponent.h"
@@ -22,7 +21,6 @@
 #include "OGBrawlerUnreal/OGBrawlerSimulatableComponent.h"
 #include "OGBrawlerUnreal/OGBrawlerInputCollectionComponent.h"
 #include "OGBrawler/InputMapping/GameInputMapping.h"
-#include "OGBrawler/DAttackRadialSimulation.h"
 #include "OGBrawler/SimCharacterId.h"
 
 #include "OGBrawlerUECharacter.generated.h"
@@ -104,9 +102,6 @@ public:
 	USphereComponent* m_cameraAxis;
 	
 	UPROPERTY(Category = "Weapon", EditAnywhere)
-	uint32 m_attackSegments;
-
-	UPROPERTY(Category = "Weapon", EditAnywhere)
 	float m_innerRadius;
 
 	UPROPERTY(Category = "Weapon", EditAnywhere)
@@ -121,10 +116,7 @@ public:
 	UPROPERTY(Category = "Weapon", EditAnywhere)
 	float m_forwardRangeMultiplier;
 
-	std::optional<DAttackCircle> m_attackCircle;
-
 	float m_currentAttackAngle;
-	float m_attackTimer;
 
 	AOGBrawlerUECharacter();
 

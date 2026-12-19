@@ -39,6 +39,12 @@ BeforeAll {
     $script:CoreTier    = 'Plugins/OGSimulation/Source/OGSimulation/og-simulation/OGSimulation/docs'
     $script:BrawlerTier = 'Source/OGBrawlerUnreal/docs'
 
+    # The two default TEST roots, spelled exactly as the script's -TestDocRoots
+    # spells them. The test-tree Context below never passes -TestDocRoots: it
+    # exercises the default, so emptying that default turns it red.
+    $script:BrawlerTestRoot = 'Source/OGBrawlerTests/extern/og-brawler-tests/Source'
+    $script:SimTestRoot     = 'Source/OGSimulationTests/extern/og-simulation-tests/Source'
+
     # Runs the lint against a fixture root. Returns the captured output and the
     # exit code. Write-Host goes to the information stream, hence 6>&1.
     function Invoke-Lint {
@@ -779,6 +785,82 @@ retired: `Engine.SomeRetiredCase`
                 $r.Out  | Should -Match 'RESULT: 1 UNRESOLVED ANCHOR'
                 $r.Out  | Should -Match '<brawler>NotHere\.h'
                 $r.Out  | Should -Not -Match '<brawler>ManagerUImpl\.h\s+--'
+            } finally { Remove-Item -LiteralPath $root -Recurse -Force }
+        }
+    }
+
+    Context 'Test-tree docs discovery - by root, not by list (task L1)' {
+
+        # THE REGRESSION THESE PIN. Until task L1 (2026-12-07) a defaulted run
+        # linted -DefaultDocDirs only: no test-tree doc had ever been linted by
+        # default, and the run said CLEAN. Each fixture doc below carries ONE
+        # broken anchor, so "linted" and "not linted" are told apart by the
+        # result, not by a count alone.
+
+        It 'lints a docs folder under a test root on a defaulted run, and not one under no root and in no tier' {
+            $root = New-FixtureRoot
+            try {
+                Set-Content -LiteralPath (Join-Path $root $script:CoreTier 'core.md') -Value "``m_pendingResimAnchorTick``"
+                # Two levels below the root: discovery walks, it does not list.
+                $underRoot = Join-Path $root $script:BrawlerTestRoot 'Feature/Deep/docs'
+                New-Item -ItemType Directory -Force -Path $underRoot | Out-Null
+                Set-Content -LiteralPath (Join-Path $underRoot 'test.md') -Value "``m_brokenInTestTree``"
+                # A docs folder under no root and in no tier.
+                $nowhere = Join-Path $root 'Source/Elsewhere/docs'
+                New-Item -ItemType Directory -Force -Path $nowhere | Out-Null
+                Set-Content -LiteralPath (Join-Path $nowhere 'other.md') -Value "``m_brokenOutsideEveryRoot``"
+                $r = Invoke-Lint -Root $root
+                $r.Code | Should -Be 1
+                $r.Out  | Should -Match 'RESULT: 1 UNRESOLVED ANCHOR'
+                $r.Out  | Should -Match 'test\.md:1\s+m_brokenInTestTree'
+                $r.Out  | Should -Not -Match 'm_brokenOutsideEveryRoot'
+                $r.Out  | Should -Match 'docs linted\s+: 2'
+                $r.Out  | Should -Match ('present\s+' + [regex]::Escape("$script:BrawlerTestRoot/Feature/Deep/docs") + '\s+\(1 md\)')
+            } finally { Remove-Item -LiteralPath $root -Recurse -Force }
+        }
+
+        It 'reports an ABSENT test root, and an EMPTY docs folder under a present one' {
+            $root = New-FixtureRoot
+            try {
+                Set-Content -LiteralPath (Join-Path $root $script:CoreTier 'core.md') -Value "``m_pendingResimAnchorTick``"
+                New-Item -ItemType Directory -Force -Path (Join-Path $root $script:BrawlerTestRoot 'Feature/docs') | Out-Null
+                $r = Invoke-Lint -Root $root
+                $r.Code | Should -Be 0
+                $r.Out  | Should -Match 'test doc roots\s+: 2 \(1 docs folders found\)'
+                $r.Out  | Should -Match ('root\s+' + [regex]::Escape($script:BrawlerTestRoot) + '\s+\(1 docs folders\)')
+                $r.Out  | Should -Match ('EMPTY\s+' + [regex]::Escape("$script:BrawlerTestRoot/Feature/docs") + '\s+\(0 md\)')
+                $r.Out  | Should -Match ('ABSENT\s+' + [regex]::Escape($script:SimTestRoot))
+            } finally { Remove-Item -LiteralPath $root -Recurse -Force }
+        }
+
+        It 'does not walk into .claude or build-output folders below a test root' {
+            $root = New-FixtureRoot
+            try {
+                Set-Content -LiteralPath (Join-Path $root $script:CoreTier 'core.md') -Value "``m_pendingResimAnchorTick``"
+                foreach ($skip in @('.claude/docs', 'Feature/.claude/x/docs', 'Intermediate/docs', 'Feature/Binaries/docs')) {
+                    $d = Join-Path $root $script:SimTestRoot $skip
+                    New-Item -ItemType Directory -Force -Path $d | Out-Null
+                    Set-Content -LiteralPath (Join-Path $d 'skipped.md') -Value "``m_mustNotBeLinted``"
+                }
+                $r = Invoke-Lint -Root $root
+                $r.Code | Should -Be 0
+                $r.Out  | Should -Not -Match 'm_mustNotBeLinted'
+                $r.Out  | Should -Match ('root\s+' + [regex]::Escape($script:SimTestRoot) + '\s+\(0 docs folders\)')
+                $r.Out  | Should -Match 'docs linted\s+: 1'
+            } finally { Remove-Item -LiteralPath $root -Recurse -Force }
+        }
+
+        It 'discovers nothing when -DocPaths is given' {
+            $root = New-FixtureRoot
+            try {
+                $d = Join-Path $root $script:BrawlerTestRoot 'Feature/docs'
+                New-Item -ItemType Directory -Force -Path $d | Out-Null
+                Set-Content -LiteralPath (Join-Path $d 'test.md') -Value "``m_brokenInTestTree``"
+                Set-Content -LiteralPath (Join-Path $root 'doc/a.md') -Value "``m_pendingResimAnchorTick``"
+                $r = Invoke-Lint -Root $root -Docs @('doc/a.md')
+                $r.Code | Should -Be 0
+                $r.Out  | Should -Match 'docs linted\s+: 1'
+                $r.Out  | Should -Not -Match 'test doc roots'
             } finally { Remove-Item -LiteralPath $root -Recurse -Force }
         }
     }

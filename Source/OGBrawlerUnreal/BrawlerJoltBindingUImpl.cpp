@@ -8,7 +8,7 @@
 #include "OGBrawlerUnreal/OGBrawlerSimulationManager.h"
 #include "OGSimulation/CompilerControl.h"
 #include "OGSimulationUnreal/UEFrameConversion.h"
-#include "OGBrawler/BrawlerMovementSimulation.h"
+#include "OGBrawler/Movement/BrawlerMovementSimulation.h"
 #include "OGBrawler/CollisionCategoryConstants.h"
 #include "Components/CapsuleComponent.h"
 #include "HAL/IConsoleManager.h"

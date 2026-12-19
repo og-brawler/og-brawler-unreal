@@ -6,6 +6,7 @@
 <!-- lint-external-ref: GlobalGravityZ -- Unreal Engine AWorldSettings field, outside every scan root (§6.1; moved with OGBrawlerSimulationManager-rationale.md §13.2, task 27b) -->
 <!-- lint-external-ref: PendingRegistration::parentBodyId -- ABSENCE FENCE (§7.3, moved with OGBrawlerSimulationManager-rationale.md §13.4, task 28): the record field deleted with the two-source tripwire. It must NOT resolve -->
 <!-- lint-external-ref: m_movementStaticDataCVars -- retired member: the actor's cvar member that makeStaticData replaced (og-ue-simulationcomponentandmanagersplit task 24a); named in section 4 to say what the hook folded -->
+<!-- lint-external-ref: BrawlerHitDetectionSystem -- RETIRED name: the hit detector's alias (the manager's re-export, then the hook class's private alias, then a local alias in og-brawler's BrawlerSessionGame::emplaceSystems), deleted by og-brawler-feature-separation task A10b. It must NOT resolve -->
 # `BrawlerSessionGameUImpl` — rationale
 
 Companion to `Source/OGBrawlerUnreal/BrawlerSessionGameUImpl.h` and, since og-ue-simulationcomponentandmanagersplit task
@@ -202,8 +203,10 @@ the position of the brawler statements that sat there in the actor's `BeginPlay`
   no effect, and nothing between the two positions named it.
 * **`emplaceSystems` named the hit detector** through the class's private alias `BrawlerHitDetectionSystem` (the
   composition's hit detector, the actor's alias until task 27b), until og-brawler-bevy task 1 moved the body and the alias to
-  og-brawler (§10). The detector is now `BrawlerComposition::HitDetectionSystem`, og-brawler's member, which
-  `BrawlerCompositionUImpl` instantiates over the Unreal engine traits' adapters. Why the detector is built from the
+  og-brawler (§10). The detector was then og-brawler's composition member, until og-brawler-feature-separation task A10b
+  split it into `brawlerRadial::HitDetectionSystem` and `brawlerProjectile::HitDetectionSystem`, the first two of
+  `BrawlerComposition::Systems`, which `BrawlerCompositionUImpl` instantiates over the Unreal engine traits' adapters and
+  og-brawler's `BrawlerSessionGame::emplaceSystems` builds with `systemsFromServices`. Why the detectors are built from the
   integration layer's two adapters, never the reader, is the session's guard (`SessionRuntime-guards.md` G-01 in
   og-sim-session since og-session-runtime task 31, `UESimulationSession-guards.md` G-01 before) and the brawler's
   verification in `OGBrawlerSimulationManager-rationale.md` §2.
@@ -374,7 +377,8 @@ the adapter map and the system map were populated and an inbound-hit stream coul
 
 *R0, task 28:* verified: the hit-routing system's `onCharacterRegistered` reads
 `getCharacterBindings().capsuleBodyId` out of the view and indexes `m_byRootBodyId`; the hit detector's
-`onCharacterRegistered` does the same into its own map (`BrawlerHitDetectionSystem-guards.md` G-18); the ring-out score
+`onCharacterRegistered` does the same into its own map (`RadialHitDetectionSystem-guards.md` G-05; the old system's G-18
+until og-brawler-feature-separation task A10b moved the map to the radial's detection system); the ring-out score
 system's `onCharacterRegistered` seeds the score roster the push's fatal check needs (`BrawlerRosterUImpl-rationale.md`
 §3). **Correction:** the paragraph's "On the authority path" is false: the session's `tryRegister` notifies on both roles,
 and the executor fires each system by its role affinity (hit routing and hit detection on every role, the score system on
@@ -500,14 +504,16 @@ is og-brawler's `BrawlerSessionGame-rationale.md` §2.
 ## §10 `emplaceSystems`' body moved to og-brawler (og-brawler-bevy task 1)
 
 The composition moved into og-brawler as `BrawlerComposition<EngineTraitsT>` (`BrawlerCompositionUImpl-rationale.md` §5), and
-the hook's body moved with it: its three statements, byte for byte, are the body of og-brawler's
-`BrawlerSessionGame::emplaceSystems<CompositionT>` (`BrawlerSessionGame-rationale.md` §1). The class keeps the declaration, so
+the hook's body moved with it: its three statements, byte for byte, were the body of og-brawler's
+`BrawlerSessionGame::emplaceSystems<CompositionT>` until og-brawler-feature-separation task A10b replaced them with one `systemsFromServices`
+emplace (`BrawlerSessionGame-rationale.md` §1). The class keeps the declaration, so
 the session's `Game::emplaceSystems(systemsExec, bodyAdapter, queryAdapter)` resolves as before, and the definition in
 `BrawlerSessionGameUImpl.cpp` forwards: `BrawlerSessionGame::emplaceSystems<BrawlerCompositionUImpl>(systemsExec, bodyAdapter,
 queryAdapter)`.
 
-* **The private alias went with the body.** `BrawlerHitDetectionSystem` had one use, the emplace; it is now the template's local
-  alias of `CompositionT::HitDetectionSystem`, and the class has no private alias left.
+* **The private alias went with the body.** `BrawlerHitDetectionSystem` had one use, the emplace; it became the template's local
+  alias of the composition's hit detector member, and the class has no private alias left. og-brawler-feature-separation task A10b deleted
+  the local alias and the member: the template's body names no system.
 * **`<utility>` went with it.** The `.cpp` included it for `std::piecewise_construct` alone; og-brawler's header includes it now.
 * **Compiled.** The forwarder is in the `.cpp`'s `OGSIM_OPTIMIZE_OFF` region, as the body was. The body is a function template
   now, and MSVC compiles a template's instantiation with the optimisation state at the end of the translation unit, which this

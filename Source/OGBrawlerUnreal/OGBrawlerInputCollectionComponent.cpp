@@ -21,7 +21,6 @@
 #include "OGSimulationUnreal/UEFrameConversion.h"
 #include "OGBrawler/DAttackMachineSimulationRuntimeTweakables.h"
 #include "OGSimulation/DMathUtil.h"
-#include "OGBrawler/BrawlerProjectileSimulation.h"
 #include "OGBrawler/BrawlerInputPackaging.h"
 #include "OGBrawler/BrawlerMotionMatching.h"
 #include "OGBrawler/InputSequence/InputSequence.h"

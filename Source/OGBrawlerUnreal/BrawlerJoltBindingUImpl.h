@@ -6,7 +6,7 @@
 #include "CoreMinimal.h"
 #include "OGSimulationUnreal/UEStaticGeometryImporter.h"
 #include "OGBrawler/SimulatableBrawler.h"
-#include "OGBrawler/BrawlerProjectileSimulation.h"
+#include "OGBrawler/Attack/BrawlerBodyParking.h"
 
 #include <vector>
 
@@ -16,7 +16,7 @@ struct BrawlerJoltBindingUImpl
 {
 	using Simulatable = SimulatableBrawler;
 
-	static constexpr float kParkSnap = -0.5f * brawlerProjectileSimulation::kParkHeight;
+	static constexpr float kParkSnap = brawlerBodyParking::kParkSnap;
 
 	static const std::vector<UEStaticCategoryChannel>& categoryChannels();
 

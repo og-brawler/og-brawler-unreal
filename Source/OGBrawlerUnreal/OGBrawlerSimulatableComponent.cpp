@@ -3,14 +3,14 @@
 
 #include "OGBrawlerSimulatableComponent.h"
 #include "OGSimulation/CompilerControl.h"
-#include "OGBrawler/DAttackRadialSequence.h"
+#include "OGBrawler/Attacks/Radial/DAttackRadialSequence.h"
 #include "OGBrawler/SimulatableBrawlerTypes.h"
-#include "OGBrawler/DAttackRadialVisualization.h"
-#include "OGBrawler/BrawlerProjectileVisualization.h"
+#include "OGBrawler/Attacks/Radial/DAttackRadialVisualization.h"
+#include "OGBrawler/Attacks/Projectile/BrawlerProjectileVisualization.h"
 #include "OGBrawler/BrawlerMovementVisualization.h"
-#include "OGBrawler/DAttackAimVisualization.h"
-#include "OGBrawler/DAttackVisualizationUtils.h"
-#include "OGBrawler/BrawlerMovementSimulation.h"
+#include "OGBrawler/Attacks/Radial/DAttackAimVisualization.h"
+#include "OGBrawler/Attacks/Radial/DAttackVisualizationUtils.h"
+#include "OGBrawler/Movement/BrawlerMovementSimulation.h"
 #include "OGBrawler/BrawlerVisualizationInputSource.h"
 #include "OGSimulation/DMathUtil.h"
 #include "OGBrawler/DAttackMachineSimulationRuntimeTweakables.h"
@@ -26,7 +26,6 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 
-#include "OGBrawlerUnreal/DAttackCircleUImplementation.h"
 #include "OGBrawlerUnreal/DShapeUImplementation.h"
 #include "OGBrawlerUnreal/OGBrawlerInputCollectionComponent.h"
 #include "OGBrawlerUnreal/OGBrawlerUECharacter.h"
@@ -50,75 +49,11 @@
 
 OGSIM_OPTIMIZE_OFF
 
-namespace DAttackFakeInputCVars
-{
-	bool rightAttackInput = false;
-	static FAutoConsoleVariableRef CRightAttackInput(
-		TEXT("DAttackFakeInput.RightAttack"),
-		rightAttackInput,
-		TEXT("test\n")
-		TEXT("test)"),
-		ECVF_Default);
-
-	bool leftAttackInput = false;
-	static FAutoConsoleVariableRef CLeftAttackInputCVar(
-		TEXT("DAttackFakeInput.LightAttack"),
-		leftAttackInput,
-		TEXT("test\n")
-		TEXT("test)"),
-		ECVF_Default);	
-	
-}
-namespace DAttackRadialSimulationCVars
-{
-	int attackSegments = 16;
-	static FAutoConsoleVariableRef attackSegmentsCVar(
-		TEXT("DAttackRadialSimulation.attackSegments"),
-		attackSegments,
-		TEXT("test)"),
-		ECVF_Default);	
-	
-	float innerRadius = 90.f;
-	static FAutoConsoleVariableRef innerRadiusCVar(
-		TEXT("DAttackRadialSimulation.innerRadius"),
-		innerRadius,
-		TEXT("test)"),
-		ECVF_Default);	
-	
-	float outerRadius = 300.f;
-	static FAutoConsoleVariableRef outerRadiusCVar(
-		TEXT("DAttackRadialSimulation.outerRadius"),
-		outerRadius,
-		TEXT("test)"),
-		ECVF_Default);
-
-	float thickness = 70.f;
-	static FAutoConsoleVariableRef thicknessCVar(
-		TEXT("DAttackRadialSimulation.thickness"),
-		thickness,
-		TEXT("test)"),
-		ECVF_Default);
-
-	bool offsetWithSegmentHalf = true;
-	static FAutoConsoleVariableRef offsetWithSegmentHalfCVar(
-		TEXT("DAttackRadialSimulation.offsetWithSegmentHalf"),
-		offsetWithSegmentHalf,
-		TEXT("test)"),
-		ECVF_Default);
-
-	float forwardRangeMultiplier = 1.f;
-	static FAutoConsoleVariableRef forwardRangeMultiplierCVar(
-		TEXT("DAttackRadialSimulation.forwardRangeMultiplier"),
-		forwardRangeMultiplier,
-		TEXT("test)"),
-		ECVF_Default);
-}
-
 namespace DAttackRadialVisualizationCVars
 {
 	bool loggingEnabled = false;
 	static FAutoConsoleVariableRef loggingEnabledCVar(
-		TEXT("DAttackRadialVisualization.loggingEnabled"),
+		TEXT("OGBrawler.AttackViz.Logging"),
 		loggingEnabled,
 		TEXT("test)"),
 		ECVF_Default);
@@ -260,21 +195,9 @@ ueSimulatableOwnerRegistration::Initialization UOGBrawlerSimulatableComponent::i
 	if (!manager.session().hasGameThreadVizWorld())
 		return ueSimulatableOwnerRegistration::Initialization::Ready;
 
-	{
-		QueryVolumeDescriptor targetVisDescriptor{
-			SphereGeometry{m_staticData->m_attackCircle.getOuterRadius() * 2.f},
-			collisionCategory::bodyAndGuard,
-			glm::mat4(1.f),
-			collisionCategory::queryRouting};
-
-		const std::optional<QueryVolumeId> targetVolume = manager.session().registerVizVolume(targetVisDescriptor, owner);
-		if (!targetVolume.has_value())
-			return ueSimulatableOwnerRegistration::Initialization::Retry;
-		m_targetVisualizationVolumeIds.push_back(*targetVolume);
-	}
-	m_vizStates.target.emplace(m_targetVisualizationVolumeIds);
-	m_vizStates.aim.emplace();
-	m_vizStates.blockPrediction.emplace(m_targetVisualizationVolumeIds);
+	if (!brawlerPresentation::registerVizVolumes(m_vizStates, *m_staticData,
+			[&manager, &owner](const QueryVolumeDescriptor& descriptor) { return manager.session().registerVizVolume(descriptor, owner); }))
+		return ueSimulatableOwnerRegistration::Initialization::Retry;
 
 	return ueSimulatableOwnerRegistration::Initialization::Ready;
 }

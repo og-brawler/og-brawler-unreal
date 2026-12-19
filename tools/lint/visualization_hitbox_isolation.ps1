@@ -36,8 +36,9 @@
       write the resulting derived state:
         BrawlerHitRouting*.h  (routeInbound / the hit-routing system; sets
                                wasHitThisTick on each character's derived state)
-        BrawlerInboundHit.h   (the inbound-hit derived-state payload that routing
-                               produces — the OUTPUT of hit resolution)
+        HitRoutingDerivedState.h  (routing's derived state: the inbound-hit payload
+                               that routing produces — the OUTPUT of hit resolution —
+                               and the hits the attacks report to it)
 
       NOT FLAGGED: sim-state TYPE headers that visualization legitimately reads
       through a `const&` parameter:
@@ -155,12 +156,13 @@ $Blacklist = @(
         Message = 'visualization must not include the hit-routing system (BrawlerHitRouting*.h) — hitbox resolution runs against server-authoritative sim state only; visualization never contributes to hitbox math (R-UE1)'
     },
     @{
-        Header  = 'BrawlerInboundHit.h (inbound-hit derived state)'
-        # The OUTPUT payload of hit resolution (wasHitThisTick et al.). Including it
-        # from visualization means viz is consuming, or worse constructing, hit
-        # verdicts. Not included by any visualization file today.
-        Pattern = '^BrawlerInboundHit\.h$'
-        Message = 'visualization must not include the inbound-hit derived state (BrawlerInboundHit.h) — hit verdicts are sim-side output and must not be read or synthesised by visualization (R-UE1)'
+        Header  = 'HitRoutingDerivedState.h (routing derived state)'
+        # The OUTPUT payload of hit resolution (wasHitThisTick et al.) and the hits the
+        # attacks report to routing. Including it from visualization means viz is
+        # consuming, or worse constructing, hit verdicts. Not included by any
+        # visualization file today.
+        Pattern = '^HitRoutingDerivedState\.h$'
+        Message = 'visualization must not include routing derived state (HitRoutingDerivedState.h) — hit verdicts are sim-side output and must not be read or synthesised by visualization (R-UE1)'
     }
 )
 

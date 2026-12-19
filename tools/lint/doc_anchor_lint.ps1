@@ -17,7 +17,9 @@
     `Source/OGBrawlerUnreal/docs` is BUSL-1.1 and cannot live there (decision D9,
     2026-08-23). Both are discovered by default - see -DefaultDocDirs - because a
     tier nobody passes on the command line is not reported as unlinted, it is
-    simply never looked at, and the run still says CLEAN.
+    simply never looked at, and the run still says CLEAN. For the same reason
+    the test trees' docs are discovered by default too, by root - see
+    -TestDocRoots.
 
     Ruled in by the og-source-doc-extraction initiative, gate G2 (2026-08-21),
     mechanism M1 of `StalenessMechanism.md`. It exists because six recorded
@@ -161,12 +163,28 @@
 
 .PARAMETER DocPaths
     Markdown files to lint. Defaults to every `.md` in every tier of
-    -DefaultDocDirs that exists.
+    -DefaultDocDirs that exists, and in every `docs` folder found below the
+    -TestDocRoots. Given, it replaces both: nothing is discovered.
 
 .PARAMETER DefaultDocDirs
     The docs tiers discovered when -DocPaths is not given, one per licence
     subtree. Which tiers were present, empty or absent is PRINTED on every
     defaulted run.
+
+.PARAMETER TestDocRoots
+    The test repositories' source roots. When -DocPaths is not given, every
+    folder named `docs` below them is linted beside -DefaultDocDirs. The walk
+    skips the folders the index excludes (Intermediate, Binaries, ... - see
+    section 1), any `.claude` folder and links. Each root, and each `docs`
+    folder found below one (present or EMPTY), is PRINTED as the tiers are; a
+    root that does not exist prints ABSENT.
+    WHY ROOTS AND NOT A LIST OF FOLDERS: the test trees gain a `docs` folder
+    whenever a test folder gets its first rationale doc, and nobody edits a lint
+    for that. Until this parameter (og-brawler-feature-separation task L1,
+    2026-12-07) no test doc had ever been linted by a defaulted run, and that run
+    still said CLEAN: Attack/docs and Character/docs, added by that initiative's
+    A0a and A0b, were linted only through -DocPaths. A list would repeat that
+    for the next new folder; a root finds it.
 
 .PARAMETER ScanRoots
     Directories searched for files and symbols. Relative paths resolve against
@@ -232,6 +250,12 @@ param(
         'Plugins/OGSimulation/Source/og-sim-session/og-sim-host/OGSimHost/docs',
         'Plugins/OGSimulation/Source/og-sim-session/og-sim-host/OGSimHostStd/docs'
     ),
+    # Roots, not folders: every `docs` folder below them is discovered, so a
+    # test folder added later is linted without an edit here (see the help).
+    [string[]]$TestDocRoots = @(
+        'Source/OGBrawlerTests/extern/og-brawler-tests/Source',
+        'Source/OGSimulationTests/extern/og-simulation-tests/Source'
+    ),
     [string[]]$ScanRoots = @(
         'Plugins',
         'Source',
@@ -257,22 +281,70 @@ $ErrorActionPreference = 'Stop'
 # ---------------------------------------------------------------------------
 # 0. Resolve inputs
 # ---------------------------------------------------------------------------
+# Build-output trees are excluded from the index (section 1) and from the
+# test-docs walk below: they hold generated copies of real files.
+$excludedDirs = @('Intermediate', 'Binaries', 'DerivedDataCache', 'Saved', '.git', '.vs', 'ThirdParty', 'glm', 'target')
+
+# Every folder named `docs` below $Root, sorted. The walk does not enter an
+# excluded folder, a `.claude` folder (agent memory, not documentation) or a
+# link (Get-ChildItem -Recurse does not follow one either).
+function Find-DocsFolders {
+    param([string]$Root)
+    $found = [System.Collections.Generic.List[string]]::new()
+    $pending = [System.Collections.Generic.Stack[System.IO.DirectoryInfo]]::new()
+    $pending.Push([System.IO.DirectoryInfo]::new($Root))
+    while ($pending.Count -gt 0) {
+        foreach ($child in $pending.Pop().EnumerateDirectories()) {
+            if ($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
+            if ($excludedDirs -contains $child.Name -or $child.Name -eq '.claude') { continue }
+            if ($child.Name -eq 'docs') { $found.Add($child.FullName) }
+            $pending.Push($child)
+        }
+    }
+    return , @($found | Sort-Object)
+}
+
 # Discovery is REPORTED, never assumed. An absent tier and an empty tier both
 # contribute zero documents; neither may be indistinguishable from a clean run.
+# The same holds for a test root and for each `docs` folder found below one.
 $tierReport = [System.Collections.Generic.List[string]]::new()
+$testReport = [System.Collections.Generic.List[string]]::new()
+$testFolderCount = 0
 if (-not $DocPaths -or $DocPaths.Count -eq 0) {
     $discovered = [System.Collections.Generic.List[string]]::new()
+    # A folder that is both a tier and below a test root is linted once.
+    $seenDirs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($rel in $DefaultDocDirs) {
         $dir = if ([IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $RepoRoot $rel }
         if (-not (Test-Path $dir)) { $tierReport.Add(('{0,-7}  {1}' -f 'ABSENT', $rel)); continue }
+        [void]$seenDirs.Add([IO.Path]::GetFullPath($dir).TrimEnd('\', '/'))
         $md = @(Get-ChildItem -Path $dir -Filter *.md -File | Sort-Object Name)
         $state = $md.Count -gt 0 ? 'present' : 'EMPTY'
         $tierReport.Add(('{0,-7}  {1}  ({2} md)' -f $state, $rel, $md.Count))
         foreach ($f in $md) { $discovered.Add($f.FullName) }
     }
+    foreach ($rel in $TestDocRoots) {
+        $root = if ([IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $RepoRoot $rel }
+        if (-not (Test-Path -LiteralPath $root -PathType Container)) { $testReport.Add(('{0,-7}  {1}' -f 'ABSENT', $rel)); continue }
+        $folders = Find-DocsFolders -Root ([IO.Path]::GetFullPath($root))
+        $testReport.Add(('{0,-7}  {1}  ({2} docs folders)' -f 'root', $rel, $folders.Count))
+        foreach ($dir in $folders) {
+            $shown = $rel.TrimEnd('\', '/') + '/' + ([IO.Path]::GetRelativePath($root, $dir) -replace '\\', '/')
+            if (-not $seenDirs.Add($dir.TrimEnd('\', '/'))) {
+                $testReport.Add(('    {0,-7}  {1}  (a default tier: linted there)' -f 'tier', $shown))
+                continue
+            }
+            $testFolderCount++
+            $md = @(Get-ChildItem -LiteralPath $dir -Filter *.md -File | Sort-Object Name)
+            $state = $md.Count -gt 0 ? 'present' : 'EMPTY'
+            $testReport.Add(('    {0,-7}  {1}  ({2} md)' -f $state, $shown, $md.Count))
+            foreach ($f in $md) { $discovered.Add($f.FullName) }
+        }
+    }
     if ($discovered.Count -eq 0) {
-        Write-Host "ERROR: no default docs tier holds a document."
+        Write-Host "ERROR: no default docs tier holds a document, and no test docs folder does either."
         foreach ($t in $tierReport) { Write-Host "    $t" }
+        foreach ($t in $testReport) { Write-Host "    $t" }
         exit 2
     }
     $DocPaths = $discovered.ToArray()
@@ -295,8 +367,8 @@ if (-not $resolvedRoots) { Write-Host 'ERROR: no scan root resolved.'; exit 2 }
 # Build-output trees are excluded: they hold generated copies of real headers,
 # and a stale generated copy would resolve an anchor the live tree no longer
 # carries - a false negative of exactly the class this lint exists to catch.
+# ($excludedDirs is defined in section 0, which walks the test roots with it.)
 # ---------------------------------------------------------------------------
-$excludedDirs = @('Intermediate', 'Binaries', 'DerivedDataCache', 'Saved', '.git', '.vs', 'ThirdParty', 'glm', 'target')
 $srcFiles = foreach ($r in $resolvedRoots) {
     Get-ChildItem -Path $r -Recurse -File -Include *.h, *.hpp, *.cpp, *.ini, *.cs, *.md, *.rs -ErrorAction SilentlyContinue |
         Where-Object {
@@ -1107,6 +1179,10 @@ if (-not $Quiet) {
     if ($tierReport.Count -gt 0) {
         Write-Host "default doc tiers     : $($tierReport.Count)"
         foreach ($t in $tierReport) { Write-Host "    $t" }
+    }
+    if ($testReport.Count -gt 0) {
+        Write-Host "test doc roots        : $($TestDocRoots.Count) ($testFolderCount docs folders found)"
+        foreach ($t in $testReport) { Write-Host "    $t" }
     }
     Write-Host "docs linted           : $($resolvedDocs.Count)"
     Write-Host "source files indexed  : $($srcFiles.Count)"

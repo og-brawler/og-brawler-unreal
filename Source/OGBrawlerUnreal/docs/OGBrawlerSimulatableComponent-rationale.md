@@ -239,8 +239,10 @@ and that "not yet" is never an error — moved to `UESimulatableOwnerBinding-rat
 here is the brawler's part of each loop, in its hooks (§19).
 
 **Loop one's hook, `initializeWithManager`.** Caches the owner's input-collection component, registers the
-target-visualization query volume through the manager's session's `registerVizVolume` (§10) and constructs the three
-visualization states; the skeleton then schedules loop two.
+target-visualization query volume and constructs the three visualization states through og-brawler's
+`brawlerPresentation::registerVizVolumes`, handing it a registrar that calls the manager's session's `registerVizVolume`
+(§10; og-brawler-feature-separation task A18); the skeleton then schedules loop two. The registration is idempotent:
+once the states hold the volume's id, a further call registers nothing.
 
 In the Jolt configuration the volume hangs off the character's Jolt slot, so `registerVizVolume` first
 acquires the slot, and it can answer "not yet" (og-simulationscheduler-withjolt task 66): on a client the
@@ -446,8 +448,9 @@ same reasoning is written at `brawlerMovementVisualization::visualize` and in `S
 facing rule (`BrawlerPresentation-rationale.md` §6) is passed as `brawlerPresentation::kDefaultFacingRule`, the legacy
 forward facing: Unreal draws a remote character as it did. The legacy per-enemy range arcs
 (`DAttackTargetVisualization.legacyEnemyRangeArcsEnabled`) are off by default; the block-prediction pass is the primary
-view and the arcs remain for A/B comparison. The target and block-prediction states share one query-volume list,
-`m_targetVisualizationVolumeIds`, which `initializeWithManager` registers (§24).
+view and the arcs remain for A/B comparison. The target and block-prediction states share one query-volume list, which
+holds the one volume `initializeWithManager` registers (§24) through `brawlerPresentation::registerVizVolumes`; the list lives
+only in the two states since og-brawler-feature-separation task A18.
 
 **The input-history poll is the display's only feed.** It reads three things the pass returns
 (`brawlerPresentation::VisualizedFrame`): the display state the pass drew (the poll's machine state comes from it), the
@@ -469,7 +472,9 @@ draw list exists.
 
 The target and block-prediction passes query the world through `UESimulationSession::editVizQuery`
 and read bodies through `UESimulationSession::getVizReader`; loop one registers the target
-volume with `UESimulationSession::registerVizVolume`, handing it the descriptor and the owner
+volume with `UESimulationSession::registerVizVolume` (from the registrar it hands og-brawler's
+`brawlerPresentation::registerVizVolumes`, since og-brawler-feature-separation task A18), handing it the descriptor and
+the owner
 (og-simulationscheduler-withjolt task 51, on the manager; the manager's session's since
 og-ue-simulationcomponentandmanagersplit task 24b, reached as `session()`). The other composition reads the
 visualization makes (`getLastRelayedInput`, `runsPrediction`, the two clocks, and editStorage, which og-session-runtime
@@ -895,7 +900,7 @@ requires-expression in each loop):
 
 | hook | the statements it holds | answers |
 |---|---|---|
-| `initializeWithManager(manager, owner)` | the input-collection cache (`Cast<AOGBrawlerUECharacter>`), the target query volume through `manager.session().registerVizVolume`, the three visualization states | `Retry` while the volume waits for the Jolt slot (§3), else `Ready` |
+| `initializeWithManager(manager, owner)` | the input-collection cache (`Cast<AOGBrawlerUECharacter>`), the target query volume and the three visualization states through `brawlerPresentation::registerVizVolumes`, whose registrar calls `manager.session().registerVizVolume` | `Retry` while the volume waits for the Jolt slot (§3), else `Ready` |
 | `resolveRegistrationKey(manager, isAuthority)` | the character cast and its `checkf`, the authority's allocation through `manager.roster()` with G-01's refusal, the replicated id's read | `abandon()` on a refused allocation (G-01), `retry()` while the id is `None`, else `ready(toStorageKey(simId))` |
 | `makeInputProvider(key)` | the input-collection read, the id and the G-05 lambda | the lambda |
 | `makeSimulatable()` | `SimulatableBrawler(*m_staticData)` | the simulatable (constructed in the skeleton's local: guaranteed elision) |

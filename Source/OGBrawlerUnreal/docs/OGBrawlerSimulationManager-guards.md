@@ -32,6 +32,7 @@
 <!-- lint-external-ref: wireCarriesRotationAndSpin -- deleted by og-session-runtime task 3 (the brawler's Chaos backend arm: the Chaos host, the Chaos binding and their four docs); kept in the history -->
 <!-- lint-external-ref: ChaosPhysicsBodyAdapter::getBodyTransform -- deleted by og-session-runtime task 4 (OGSimulationUnreal's Chaos adapters, factory, tick mapper, time context, the Chaos engine traits and their two docs); kept in the history -->
 <!-- lint-external-ref: ChaosPhysicsBodyReaderAdapter::getBodyTransform -- deleted by og-session-runtime task 4 (OGSimulationUnreal's Chaos adapters, factory, tick mapper, time context, the Chaos engine traits and their two docs); kept in the history -->
+<!-- lint-external-ref: BrawlerHitDetectionSystem -- RETIRED name: the hit detector's alias (the manager's re-export, then the hook class's private alias, then a local alias in og-brawler's BrawlerSessionGame::emplaceSystems), deleted by og-brawler-feature-separation task A10b. It must NOT resolve -->
 # `OGBrawlerSimulationManager.h` and `.cpp` — guards
 
 Every prohibition that survived the triage of the header (task 11, ids G-01..G-49) and of the

@@ -2,7 +2,10 @@
 
 #pragma once
 
+#include "OGBrawler/SimulatableBrawlerTypes.h"
+#include "OGSimulation/Network/SimWireToken.h"
 #include "OGSimulation/SimulationManagerConcept.h"
+#include "OGSimulation/SimulationStateVersion.h"
 #include "OGSimNet/SimNetConnections.h"
 #include "OGSimNet/SimNetVersion.h"
 
@@ -45,6 +48,13 @@ struct UEBrawlerNetConfig
     // og-sim-net's part of the build identity's OGWire token. The game reaches og-sim-net only
     // through this file (og-session-runtime task 21; OGBuildIdentity-rationale.md section 8).
     static constexpr simWireToken::Token kSimNetWireTokenFragment = ogsimnet::kWireTokenFragment;
+
+    // The game's own part of the token, g<the brawler's state version>: read from the brawler's
+    // SimulationStateVersion declaration (SimulatableBrawlerTypes.h), never written here as a literal, so a
+    // bump of that declaration changes the token (og-brawler-feature-separation task W4b;
+    // OGBuildIdentity-rationale.md section 8).
+    static constexpr simWireToken::Token kGameWireTokenFragment =
+        simWireToken::tokenOf({ { "g", SimulationStateVersion<simulatableBrawler::State>::value } });
 };
 
 // Build fails here if the concept or the handle regresses.

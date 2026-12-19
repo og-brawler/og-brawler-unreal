@@ -9,10 +9,13 @@ reasoning lives in `BrawlerCompositionUImpl-rationale.md`.
 
 The file has no live guard since og-brawler-bevy task 1: its one guard moved with the alias chain to og-brawler's
 `BrawlerComposition-guards.md` G-01 (§R). The header's own rules are compile-time checks and need no entry: Unreal's
-instantiation is the composition spelled out as it was before that task (three `static_assert`s, on `Systems`, `SystemsExec`
-and `Manager`; rationale §5). Detection before routing is the `firesBefore` `static_assert` in og-brawler's
-`BrawlerComposition.h`, and the identity of the session's manager type with the composition's `Manager` is asserted by
-og-sim-session's `SessionRuntime::compositionContractsHold` (rationale §3).
+`Manager` is the manager spelled out (one `static_assert`; rationale §5). Until og-brawler-feature-separation task G2c
+two more, on `Systems` and `SystemsExec`, spelled the systems list out; since G2c the list's one pin is
+og-brawler-tests' `BrawlerCompositionTest.cpp`. Each detection system before routing is og-simulation's assert of the
+order each of og-brawler's two detection systems declares (og-brawler's `BrawlerComposition-rationale.md` §3; a
+`static_assert` in `BrawlerComposition.h` until og-brawler-feature-separation task A10b), and the identity of the
+session's manager type with the composition's `Manager` is asserted by og-sim-session's
+`SessionRuntime::compositionContractsHold` (rationale §3).
 
 ---
 
