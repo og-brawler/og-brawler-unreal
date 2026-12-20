@@ -53,6 +53,8 @@ param(
         'Plugins/OGBrawler/Source/OGBrawler/og-brawler/OGBrawler/Presentation/HumanoidTessellation.h',
         'Plugins/OGBrawler/Source/OGBrawler/og-brawler/OGBrawler/Presentation/BrawlerCameraDirector.h',
         'Plugins/OGBrawler/Source/OGBrawler/og-brawler/OGBrawler/Presentation/OrbitCameraView.h',
+        'Plugins/OGBrawler/Source/OGBrawler/og-brawler/OGBrawler/Presentation/PresentedDirections.h',
+        'Plugins/OGBrawler/Source/OGBrawler/og-brawler/OGBrawler/Presentation/SimTrigAcos.h',
         'Plugins/OGBrawler/Source/OGBrawler/og-brawler/OGBrawler/DAttackCamera.h',
         'Plugins/OGBrawler/Source/OGBrawler/og-brawler/OGBrawler/DAttackCamera.cpp'
     )
