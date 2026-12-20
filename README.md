@@ -58,6 +58,8 @@ If already cloned without `--recurse-submodules`:
 git submodule update --init --recursive
 ```
 
+An Extensions folder next to the clone (../Extensions) is optional: `OGBrawlerUnreal.uproject` mounts the plugins in it through AdditionalPluginDirectories, and without it UnrealBuildTool logs one warning that the folder was not found, which is expected.
+
 ### Unreal Engine build (Editor target)
 
 ```bat

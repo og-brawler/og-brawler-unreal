@@ -66,6 +66,7 @@ Pin-bump consumers (og-brawler-ue, etc.) once merged.
 → Clone this repo ([og-brawler-unreal](https://github.com/og-framework/og-brawler-unreal)) with `--recurse-submodules`.
 Iterate in `Plugins/OGSimulation/` or `Plugins/OGBrawler/` (submodules of og-simulation-ue / og-brawler-ue).
 Build with `OGBrawlerUnrealEditor` to verify.
+An Extensions folder next to the clone is optional: the plugins in it are mounted (AdditionalPluginDirectories in `OGBrawlerUnreal.uproject`), and without it UnrealBuildTool logs one warning, which is expected.
 
 ---
 
