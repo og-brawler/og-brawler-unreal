@@ -17,17 +17,17 @@
 #include "OGBrawlerUnreal/DShapeUImplementation.h"
 #include "OGSimulationUnreal/UEFrameConversion.h"
 #include "OGBrawlerUnreal/OGBrawlerInputCollectionComponent.h"
-#include "OGBrawlerUnreal/HumanoidMeshBuilder.h"
+#include "OGBrawlerUnreal/OGBrawlerDebugPresenterComponent.h"
+#include "OGBrawlerUnreal/OGBrawlerSimulationManager.h"
 #include "OGBrawlerUnreal/SharedIsometricCameraActor.h"
 #include "OGBrawler/Presentation/BrawlerCameraDirector.h"
+#include "OGBrawler/Presentation/BrawlerPresentation.h"
+#include "OGBrawlerPresentationUnreal/OGBrawlerPresenterRegistry.h"
 #include "OGBrawlerUnreal/PresentationRecorderUImpl.h"
 #include "OGBrawlerUnreal/VizPaletteUImpl.h"
-#include "Materials/Material.h"
-#include "Materials/MaterialInterface.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "OGSimulationUnreal/UEWorldAnchorConfig.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Net/UnrealNetwork.h"
-#include "UObject/ConstructorHelpers.h"
 #include "OGBrawler/OGBrawlerLog.h"
 #include "OGBrawler/DAttackMachineSimulationRuntimeTweakables.h"
 #include "OGSimulation/DMathUtil.h"
@@ -276,73 +276,22 @@ AOGBrawlerUECharacter::AOGBrawlerUECharacter()
 	this->bAlwaysRelevant = true;
 
 	this->NetCullDistanceSquared = 10000.f* 10000.f;
-
-	HumanoidMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("HumanoidMesh"));
-	HumanoidMesh->SetupAttachment(RootComponent);
-	// ⛔G-06  docs/OGBrawlerUECharacter-guards.md
-	static constexpr float kRideHeightMirror = 10.f;
-	HumanoidMesh->SetRelativeLocation(FVector(
-		0.f, 0.f, -(GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() + kRideHeightMirror)));
-	HumanoidMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	HumanoidMesh->SetGenerateOverlapEvents(false);
-
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BasicShapeMat(
-		TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-	if (BasicShapeMat.Succeeded())
-	{
-		HumanoidBaseMaterial = BasicShapeMat.Object;
-	}
-
-	m_humanoidViz = humanoidVisualizationDefaults::buildDefault();
 }
 
 void AOGBrawlerUECharacter::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 	GetCapsuleComponent()->SetPhysMaterialOverride(CapsulePhysicalMaterial);
-	RebuildHumanoidMesh();
+	Presenter = FOGBrawlerPresenterRegistry::CreatePresenter(*this, *GetCapsuleComponent());
+	ApplyBrawlerColor();
+	FOGBrawlerPresenterRegistry::OnSelectionChanged().AddUObject(this, &AOGBrawlerUECharacter::OnPresenterSelectionChanged);
 }
 
-void AOGBrawlerUECharacter::RebuildHumanoidMesh()
+void AOGBrawlerUECharacter::OnPresenterSelectionChanged()
 {
-	static constexpr int32 LatSegs = 12;
-	static constexpr int32 LonSegs = 16;
-
-	UMaterialInterface* defaultMat = HumanoidBaseMaterial
-		? HumanoidBaseMaterial
-		: UMaterial::GetDefaultMaterial(MD_Surface);
-
-	auto createSection = [this, defaultMat](int32 section, const HumanoidMeshBuilder::SectionGeometry& geo)
-	{
-		HumanoidMesh->CreateMeshSection_LinearColor(
-			section,
-			geo.vertices,
-			geo.triangles,
-			geo.normals,
-			geo.uvs,
-			geo.vertexColors,
-			geo.tangents,
-			/*bCreateCollision=*/false);
-		HumanoidMesh->SetMaterial(section, defaultMat);
-	};
-
-	{
-		HumanoidMeshBuilder::SectionGeometry geo;
-		HumanoidMeshBuilder::buildEllipsoidSection(m_humanoidViz.head, LatSegs, LonSegs, geo);
-		createSection(0, geo);
-	}
-	{
-		HumanoidMeshBuilder::SectionGeometry geo;
-		HumanoidMeshBuilder::buildEllipsoidSection(m_humanoidViz.torso, LatSegs, LonSegs, geo);
-		createSection(1, geo);
-	}
-	{
-		HumanoidMeshBuilder::SectionGeometry geo;
-		HumanoidMeshBuilder::buildEllipsoidSection(m_humanoidViz.legs, LatSegs, LonSegs, geo);
-		createSection(2, geo);
-	}
-
-	// ⛔G-07  docs/OGBrawlerUECharacter-guards.md
+	if (IsActorBeingDestroyed())
+		return;
+	Presenter = FOGBrawlerPresenterRegistry::ReplacePresenter(*this, Presenter, *GetCapsuleComponent());
 	ApplyBrawlerColor();
 }
 
@@ -351,6 +300,12 @@ void AOGBrawlerUECharacter::BeginPlay()
 	Super::BeginPlay();
 
 	InputCollection->addInputMappingContextForController(Controller);
+}
+
+void AOGBrawlerUECharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	FOGBrawlerPresenterRegistry::OnSelectionChanged().RemoveAll(this);
+	Super::EndPlay(EndPlayReason);
 }
 
 FLinearColor AOGBrawlerUECharacter::GetBrawlerColor() const
@@ -426,25 +381,8 @@ void AOGBrawlerUECharacter::SetAuthoritativeRingoutScore(int32 NewScore)
 
 void AOGBrawlerUECharacter::ApplyBrawlerColor()
 {
-	if (HumanoidMesh == nullptr) return;
-
-	if (HumanoidColorMID == nullptr)
-	{
-		UMaterialInterface* baseMat = HumanoidBaseMaterial
-			? HumanoidBaseMaterial
-			: UMaterial::GetDefaultMaterial(MD_Surface);
-		HumanoidColorMID = UMaterialInstanceDynamic::Create(baseMat, this);
-		if (HumanoidColorMID == nullptr) return;
-	}
-
-	// ⛔G-13  docs/OGBrawlerUECharacter-guards.md
-	HumanoidColorMID->SetVectorParameterValue(TEXT("Color"), GetBrawlerColor());
-
-	const int32 sectionCount = HumanoidMesh->GetNumSections();
-	for (int32 section = 0; section < sectionCount; ++section)
-	{
-		HumanoidMesh->SetMaterial(section, HumanoidColorMID);
-	}
+	if (UOGBrawlerDebugPresenterComponent* const debugPresenter = Cast<UOGBrawlerDebugPresenterComponent>(Presenter))
+		debugPresenter->SetBrawlerColor(GetBrawlerColor());
 }
 
 void AOGBrawlerUECharacter::PossessedBy(AController* NewController)
@@ -567,25 +505,19 @@ void AOGBrawlerUECharacter::Tick(float DeltaSeconds)
 		presentationRecorderUImpl::tickInputScript(GetWorld());
 #endif
 
+	if (Presenter != nullptr)
 	{
-		glm::vec3 worldAimDirection = InputCollection->buildAimDirection();
-
-		glm::vec3 tmpAimInput = simFrame::kForward;
-		if (InputCollection->hasInputComponent())
-			tmpAimInput = worldAimDirection;
-
-		glm::mat4 humanoidAimRotationMatrix;
-		constexpr glm::vec3 humanoidDefaultForward(0.f, 1.f, 0.f);
-		constexpr glm::vec3 humanoidTurnAxis(0.f, 0.f, 1.f);
-		constexpr float kMinHumanoidFacingHorizontalLength = 1e-3f;
-		const glm::vec3 ueAim = ueNative::toGlm(ueFrame::directionToUe(tmpAimInput));
-		const glm::vec3 ueHorizontalAim(ueAim.x, ueAim.y, 0.f);
-		const float ueHorizontalAimLength = glm::length(ueHorizontalAim);
-		const glm::vec3 humanoidFacing = ueHorizontalAimLength > kMinHumanoidFacingHorizontalLength
-			? ueHorizontalAim / ueHorizontalAimLength
-			: humanoidDefaultForward;
-		dMathUtil::getRotationMatrix(humanoidDefaultForward, humanoidFacing, humanoidTurnAxis, humanoidAimRotationMatrix);
-		HumanoidMesh->SetWorldRotation(ueNative::toFTransform(humanoidAimRotationMatrix).GetRotation());
+		const AOGBrawlerSimulationManager* const manager =
+			AOGBrawlerSimulationManager::instanceFor(GetWorld(), GetNetMode() != NM_Client);
+		if (manager != nullptr)
+		{
+			const glm::vec3 presentedRoot =
+				ueFrame::positionToSim(GetCapsuleComponent()->GetComponentLocation(), ueWorldAnchor::anchor());
+			const std::optional<brawlerPresentation::PresentationInput> input = brawlerPresentation::presentationInputOf(
+				manager->session().runtime(), GetSimCharacterId(), presentedRoot, InputCollection);
+			if (input.has_value())
+				Presenter->Present(*input, DeltaSeconds);
+		}
 	}
 
 	if(!InputCollection->hasInputComponent())

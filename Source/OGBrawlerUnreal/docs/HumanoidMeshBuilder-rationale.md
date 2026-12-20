@@ -7,7 +7,7 @@ a guards document: nothing in them carries a `⛔` tag. The tessellation they co
 
 ## 1. What it is for
 
-Unreal's side of the brawler's body mesh. `AOGBrawlerUECharacter::RebuildHumanoidMesh` calls
+Unreal's side of the brawler's body mesh. `UOGBrawlerDebugPresenterComponent::RebuildHumanoidMesh` calls
 `HumanoidMeshBuilder::buildEllipsoidSection` three times (head, torso, legs; 12 × 16) and hands each
 `HumanoidMeshBuilder::SectionGeometry` to the procedural mesh component's linear-colour section call.
 
@@ -44,7 +44,8 @@ indices, in the doubles and int32s Unreal stores, recorded twice before the move
 
 * a one-off harness that compiled this file (the pre-move version unmodified, then the copier) with stand-ins for the
   engine types built on `std::`, at the module's own compiler flags (`/fp:precise`);
-* a temporary probe in `RebuildHumanoidMesh`, in the Editor build, logged on a dedicated server and a client.
+* a temporary probe in `RebuildHumanoidMesh` (then the character's), in the Editor build, logged on a dedicated server
+  and a client.
 
 All four agree. The record is in task 34's implementation notes. No test in the tree pins these hashes: they depend on
 the platform's `sinf`, and og-brawler-tests runs on more than one (`HumanoidTessellation-rationale.md` §3).

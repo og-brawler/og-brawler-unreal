@@ -293,44 +293,38 @@ Verified 2026-09-26: `AOGBrawlerUEGameMode`'s constructor assigns
 `DefaultPawnClass = AOGBrawlerUECharacter::StaticClass()`, and the `.uasset` still exists. The
 asset-reference claims were not re-checked (binary assets).
 
-## 4. The humanoid mesh
+Note (2026-12-20): `HumanoidMesh` is no longer this class's. The visible body, the same
+`UProceduralMeshComponent` built from `HumanoidVisualization`, belongs to the `debug` presenter's
+component (§4).
 
-> [movement-sim task 15] THE CAPSULE HOVERS NOW, so the feet no longer sit at
-> `-CapsuleHalfHeight`. `brawlerMovementSimulation`'s hover servo holds the capsule
-> CENTRE at `rideHeight` above the surface, so the mesh must drop by the half-height AND
-> the ride height for the feet to touch the ground.
-> ⚠ THE 10.f MIRRORS `m_movementStaticData.rideHeight` (`SimulatableBrawlerTypes.h`, the
-> one place it is authored) exactly as the 42/96 capsule dimensions mirror
-> `InitCapsuleSize` above — the sub-simulation is engine-free and cannot read this file,
-> so the pairing is maintained by hand. CHANGE BOTH TOGETHER or the character walks with
-> its feet 10 cm into, or 10 cm above, the floor.
+## 4. The presenter: the visible body (2026-12-20)
 
-Verified: `SimulatableBrawlerTypes.h` passes `/*rideHeight=*/ 10.f`. Guard G-06. A
-`static_assert` was not possible: `rideHeight` is a constructor argument of a runtime-built
-`StaticData`, not a `constexpr` this file can read.
+The character holds no mesh. It holds one **presenter component**, `Presenter`, chosen by
+og-brawler-ue's presenter registry (`OGBrawlerPresentationUnreal-rationale.md`) and drawn through the
+presenter interface. With nothing else registered, the choice is the game module's `debug` presenter,
+the procedural humanoid, its tint and its facing, which were this class's until they moved into
+`UOGBrawlerDebugPresenterComponent` (`OGBrawlerDebugPresenterComponent-rationale.md`). This section
+held the mesh's placement, its material and the tint; those notes moved there with the code, and
+guards G-06, G-07 and G-13 moved to that file's guards document (§R of this file's guards).
 
-> The one dynamic instance the tint is written to. Created lazily because
-> RebuildHumanoidMesh() re-applies the BASE material to every section.
-
-> ⛔ MUST BE LAST. Every createSection above sets the BASE material, so a rebuild
-> silently reverts the brawler tint. This re-applies it. Do not move this above
-> the sections, and do not drop it when adding a fourth section.
-
-Dropping the call is guard G-07. **Moving it above the sections** is an ordering prohibition,
-which a tag cannot stop (rule §9.3, `no (ordering)`), so it lives here with no tag: the call must
-stay after the last `createSection`, including any section added later.
-
-> `Color` is BasicShapeMaterial's vector parameter. A wrong name here fails
-> SILENTLY — the mesh renders in the base tint and nothing logs — so it is
-> named once, at this single write site, rather than being spread around.
-
-Guard G-13.
-
-> RebuildHumanoidMesh() re-applies the BASE material to every section, so the
-> MID must be re-applied after any rebuild, not just once at possession.
-
-Since og-input-latency P7-4 the tint is first applied when the sim id is known, not at possession
-(§5). The point about rebuilds is unchanged.
+* **Created in `PostInitializeComponents`**, on every peer: `FOGBrawlerPresenterRegistry::CreatePresenter`
+  attaches it to the capsule and registers it, and `ApplyBrawlerColor()` follows. The mesh was a
+  default subobject created on every peer, the dedicated server included, so the presenter is too:
+  a server creates the `debug` component and its mesh, and renders nothing, as before.
+* **Each frame**, after the camera, `Tick` builds the character's presentation record with og-brawler's
+  `brawlerPresentation::presentationInputOf` and passes it to `Presenter->Present`. The record needs
+  the simulation manager of this peer (`AOGBrawlerSimulationManager::instanceFor`), the sim id and the
+  presented capsule position, converted to the simulation frame with `ueFrame::positionToSim` and
+  the world anchor. Without a record (no manager, no id, or no display state for the id yet; a
+  dedicated server builds none) no `Present` runs that frame. The `debug` presenter turns the
+  humanoid from its own tick, right after this `Tick` and every frame from the first, with the code
+  this `Tick` used to run, from the same aim, not from the record
+  (`OGBrawlerDebugPresenterComponent-rationale.md` §4, §5).
+* **The switch.** The character subscribes to `FOGBrawlerPresenterRegistry::OnSelectionChanged` in
+  `PostInitializeComponents` and unsubscribes in `EndPlay`. On the broadcast,
+  `OnPresenterSelectionChanged` replaces its component with `FOGBrawlerPresenterRegistry::ReplacePresenter`
+  and applies the tint again; a pawn being destroyed does nothing. A presenter can create no
+  component, so `Presenter` may be `nullptr`, and every use checks it.
 
 ## 5. Brawler colour — derived from the sim id on every peer (og-input-latency P7-4)
 
@@ -345,9 +339,13 @@ property this replaced was four floats, 16 B per pawn. While the id is `SimChara
 replicates in. `GetBrawlerColor()` forwards to `vizPaletteUImpl::brawlerColor`, which holds that branch, and a
 `checkf` after the branch keeps `None` out of `tintIndexFor`, where `0 - 1` would wrap to entry 5, a real colour.
 
-`ApplyBrawlerColor()` reads `GetBrawlerColor()`, and runs in three places:
-* at the end of `RebuildHumanoidMesh` (G-07), which `PostInitializeComponents` calls. No id exists yet,
-  so this applies white on every peer;
+`ApplyBrawlerColor()` reads `GetBrawlerColor()` and passes it to the presenter component when that is
+the `debug` presenter's (`SetBrawlerColor`; another presenter takes no tint from here). It runs in
+these places:
+* right after a presenter component is created: in `PostInitializeComponents` and on a presenter
+  switch (§4). At creation no id exists yet, so this applies white on every peer; on a switch it
+  applies the brawler's colour. Until 2026-12-20 this place was the end of `RebuildHumanoidMesh`
+  (then G-07), which `PostInitializeComponents` called;
 * on the authority, at the end of `SetAuthoritativeSimCharacterId` (G-22), because the engine runs no
   RepNotify for the authority's own write;
 * on a client, in `OnRep_SimCharacterIdValue`, when the id replicates in. The id keeps its plain
@@ -852,6 +850,9 @@ G-16.
 > on an invisible component. Nothing read the result back — there is no other `GetMesh()`,
 > and no `SkeletalMeshComponent` or `AnimInstance` anywhere in this module.
 
+Note (2026-12-20): the `HumanoidMesh` write this quote names moved to the `debug` presenter's `TurnToAim` (§4),
+unchanged.
+
 > [movement-sim task 19] Anchored on the CAPSULE, and that is a VALUE NO-OP. The inherited
 > skeletal mesh this used to read was attached to the capsule at an identity relative
 > transform — the base class attached it and never offset it, this constructor never moved
@@ -863,31 +864,11 @@ the pose the previous frame's sync set: the render sync (§1.2; the engine's syn
 configuration, removed by og-session-runtime tasks 3–6). The input component's `updateGameThreadCache`, called from here,
 reads the aim plane from the same pose (og-simulationscheduler-withjolt task 19).
 
-**The humanoid's facing crosses the frame edge (og-sim-metres-yup task 8).** `buildAimDirection()` returns the aim in
-og-simulation axes, and `Tick`'s fallback before the input component is bound is `simFrame::kForward`. The humanoid mesh
-is UE-native data (design ruling Q6): its default forward `(0, 1, 0)` and the rotation built from it are UE-frame maths.
-So `Tick` converts the aim with `ueFrame::directionToUe` (narrowed back to `glm::vec3` by `ueNative::toGlm`) before
-`dMathUtil::getRotationMatrix`, and the rotation reaches the component through `ueNative::toFTransform`. In the Y-up
-frame `directionToUe` maps the og aim `(x, y, z)` to Unreal's `(−z, x, y)`, exactly (a direction has no length factor),
-so the rotation is computed from the Unreal-frame aim (flattened, below); before og-sim-metres-yup's flip X it was a
-float-to-double copy and back. The statement sits inside this file's `OGSIM_OPTIMIZE_OFF` span.
-
-**The facing is a yaw about Unreal +Z (og-sim-metres-yup task 26b).** `Tick` builds `ueHorizontalAim` from the
-Unreal-frame aim with its Z (vertical) component set to 0, and turns the mesh toward that direction, renormalized. When
-its length is not above `kMinHumanoidFacingHorizontalLength` (1e-3: an aim straight up or down, or a NaN length), the
-facing stays `humanoidDefaultForward` and the rotation is the identity. `humanoidTurnAxis` (Unreal +Z) is passed as
-`getRotationMatrix`'s `antiparallelAxis`, so an aim exactly opposite the default forward turns π about +Z.
-- **Why.** The mouse aim carries float noise in its horizontal and its vertical component alike. At camera yaw exactly 0
-  with the cursor on the character's pixel row, the aim is Unreal ≈ `(−3.0e-7, −1, 2.0e-7)`. Both residuals are the same
-  size, so the shortest-arc rotation from `(0, 1, 0)` turned ≈ π about the tilted axis
-  `normalize(cross((0, 1, 0), aim))` ≈ `(0.547, 0, 0.837)`, and the mesh lay on its side. The code before og-sim-metres-yup
-  gave the same quaternion on that input, so the defect was older than the initiative.
-- **After the flatten** the cross product is `(0, 0, −x)` for a horizontal aim `(x, y, 0)`. The axis is ±Z and the
-  rotation a yaw for every aim. When `x` is 0 the cross is zero and `getRotationMatrix` returns the identity (aim along
-  `(0, 1, 0)`) or the half turn about `humanoidTurnAxis` (aim along `(0, −1, 0)`).
-- **Measured** by task 26b on the 274 distinct aims both clients logged in a recorded session (3,086 frames, nearly all at
-  camera yaw 0): with the new code every quaternion has x = y = +0; the old code tilted 34 of them by more than 1e-3.
-- **Visual only.** No code reads the mesh's rotation back, and the component has no collision.
+**The humanoid's facing** (2026-12-20). `Tick` no longer turns a mesh. It builds the presentation record and calls the
+presenter's `Present` (§4); the `debug` presenter turns the humanoid from its own tick, right after this one, with the
+code and aim this section described. The
+frame-edge crossing (og-sim-metres-yup task 8) and the yaw about Unreal +Z (og-sim-metres-yup task 26b), which this
+section explained, moved with the code: `OGBrawlerDebugPresenterComponent-rationale.md` §4.
 
 ## 12. History — removed code and orientation comments
 
@@ -1287,5 +1268,6 @@ the boom are copied into `recordedBefore` and `recordedFovBefore` under `#if OG_
 `Tick` also runs the input script (`tickInputScript`) for the first player controller's character once it is seeded;
 with `og.test.presentationInputScript` empty that call returns at once.
 
-**Humanoid facing is not recorded.** The humanoid mesh's rotation at the end of `Tick` is presentation too, but task 62's
-brief lists the cameras, the visualization seam and the HUD; it is left for a later task.
+**Humanoid facing is not recorded.** The humanoid mesh's rotation, which the presenter sets right after `Tick`, is
+presentation too, but task 62's brief lists the cameras, the visualization seam and the HUD; it is left for a later
+task.

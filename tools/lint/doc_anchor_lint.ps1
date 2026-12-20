@@ -248,7 +248,8 @@ param(
         'Plugins/OGSimulation/Source/og-sim-session/og-sim-net/OGSimNet/docs',
         'Plugins/OGSimulation/Source/og-sim-session/og-sim-session/OGSimSession/docs',
         'Plugins/OGSimulation/Source/og-sim-session/og-sim-host/OGSimHost/docs',
-        'Plugins/OGSimulation/Source/og-sim-session/og-sim-host/OGSimHostStd/docs'
+        'Plugins/OGSimulation/Source/og-sim-session/og-sim-host/OGSimHostStd/docs',
+        'Plugins/OGBrawler/Source/OGBrawlerPresentationUnreal/docs'
     ),
     # Roots, not folders: every `docs` folder below them is discovered, so a
     # test folder added later is linted without an edit here (see the help).

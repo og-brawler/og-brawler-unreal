@@ -333,6 +333,7 @@ With no arguments it lints **every docs tier** against `Plugins`, `Source`,
 | `Plugins/OGSimulation/…/OGSimulation/docs` | MPL-2.0 | the `og-simulation` submodule |
 | `Plugins/OGSimulation/…/og-tickdriver/OGTickDriver/docs` | MPL-2.0 | the `og-simulation` submodule (og-tickdriver is a folder in it) |
 | `Source/OGBrawlerUnreal/docs` | BUSL-1.1 | this repository |
+| `Plugins/OGBrawler/Source/OGBrawlerPresentationUnreal/docs` | BUSL-1.1 | the `og-brawler-ue` plugin submodule |
 | `Plugins/OGSimulation/…/OGSimulationUnreal/docs` | MPL-2.0 | the `og-simulation-ue` plugin submodule |
 | `Plugins/OGSimulation/…/OGSimulationJolt/docs` | MPL-2.0 | the `og-simulation-jolt` submodule |
 | `Plugins/OGSimulation/…/OGSimulationJoltUnreal/docs` | MPL-2.0 | the `og-simulation-ue` plugin submodule |
@@ -672,7 +673,7 @@ classes whose private members other classes name.
 
 ```pwsh
 pwsh -NoProfile -File tools/lint/module_tier_lint.ps1
-pwsh -NoProfile -File tools/lint/module_tier_lint.ps1 -RepoRoot Plugins/OGSimulation -AllowAbsent OGBrawler,DVolume,ProceduralMountainSide,OGBrawlerUnreal
+pwsh -NoProfile -File tools/lint/module_tier_lint.ps1 -RepoRoot Plugins/OGSimulation -AllowAbsent OGBrawler,DVolume,ProceduralMountainSide,OGBrawlerUnreal,OGBrawlerPresentationUnreal
 pwsh -NoProfile -Command "Invoke-Pester tools/lint/tests/module_tier_lint.Tests.ps1 -Output Detailed"
 ```
 
@@ -694,6 +695,7 @@ roots is reported `absent`, and arm A5 fails the run on it unless `-AllowAbsent`
 | `OGSimSession` | 3 | yes | `**/Source/OGSimulationSession`, `**/og-sim-session/OGSimSession` |
 | `OGSimHost`, `OGSimHostStd` | 4 | yes | `**/og-sim-host/OGSimHost`, `**/og-sim-host/OGSimHostStd` (one group, `og-sim-host`) |
 | `OGNetUnreal`, `DVolume`, `ProceduralMountainSide` | 4 | no | their module folder |
+| `OGBrawlerPresentationUnreal` | 4 | no | `**/Source/OGBrawlerPresentationUnreal` |
 | `OGSimulationUnreal` | 5 | no | `**/Source/OGSimulationUnreal` |
 | `OGSimulationJoltUnreal` | 6 | no | `**/Source/OGSimulationJoltUnreal` |
 | `OGBrawlerUnreal` | 7 | no | `**/Source/OGBrawlerUnreal` |
@@ -733,6 +735,7 @@ connection, lane and budget types are borrowed by og-sim-net only.
 | `OGSimSession` | `OGNet`, `OGSimulationJolt`, `OGBrawler`, every engine node | templated on the engine traits (no og-sim-jolt) and on the game's traits; og-net only through og-sim-net |
 | `OGSimHost` | `OGNet`, `OGSimulationJolt`, `OGBrawler`, every engine node | og-sim-host's core: Unreal will include it, so it reaches neither og-net (not even through OGNetUnreal) nor Jolt (the engine traits are a template parameter) nor a game |
 | `OGSimHostStd` | `OGSimulationJolt`, `OGBrawler`, every engine node | og-sim-host's Std port: it adds og-net to the core, and stays game-, backend- and engine-free |
+| `OGBrawlerPresentationUnreal` | `OGNet`, `OGSimNet`, `OGNetUnreal`, `OGBrawlerUnreal` | the brawler's presenter interface and registry: it builds on og-brawler and the engine only, never on og-net or the game module, so a plugin can offer a presenter without either |
 | `OGSimulationUnreal` | `OGNet`, `OGSimHostStd` | og-net only through OGNetUnreal and og-sim-net (og-session-runtime SR5); the Std port is for engines without their own threads and sockets, and stays out of Unreal |
 | `OGBrawlerUnreal` | `OGTickDriver` | og-sim-session's `SessionTickGame` is the tick driver's game (og-session-runtime task 26); the game module only links the OGTickDriver module, for the session templates it instantiates |
 

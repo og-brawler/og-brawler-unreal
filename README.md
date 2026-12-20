@@ -125,7 +125,7 @@ See [`docs/low-level-tests.md`](docs/low-level-tests.md) for full LLT details an
 Plugins/
   OGSimulation/        Submodule — og-framework/og-simulation-ue (modules OGSimulation, OGSimulationJolt,
                        OGSimulationUnreal, OGSimulationJoltUnreal)  [MPL-2.0]
-  OGBrawler/           Submodule — og-framework/og-brawler-ue
+  OGBrawler/           Submodule — og-framework/og-brawler-ue (modules OGBrawler, OGBrawlerPresentationUnreal)
 Source/
   OGBrawlerUnreal/     Main game module                  [BUSL-1.1]
   dVolume/             Volume simulation module           [MPL-2.0]
@@ -143,6 +143,10 @@ docs/
 Config/
   DefaultEngine.ini    Engine and platform settings
 ```
+
+The brawlers are drawn by one presenter, picked by the console variable `og.Brawler.Presenter`: `auto` (the default,
+the highest-priority registered presenter) or a presenter id such as `debug`, the game's procedural body. A change
+re-creates every brawler's presenter; an unknown id is refused and the log lists the registered ids.
 
 ---
 

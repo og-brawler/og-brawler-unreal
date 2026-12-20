@@ -61,6 +61,9 @@
                                                       'OGBrawlerUnreal') }
         OGNetUnreal            = @{ Tier = 4; EngineFree = $false; Roots = @('**/Source/OGNetUnreal') }
         DVolume                = @{ Tier = 4; EngineFree = $false; Roots = @('**/Source/dVolume') }
+        OGBrawlerPresentationUnreal = @{ Tier = 4; EngineFree = $false
+                                    Roots = @('**/Source/OGBrawlerPresentationUnreal')
+                                    MayNotInclude = @('OGNet', 'OGSimNet', 'OGNetUnreal', 'OGBrawlerUnreal') }
         ProceduralMountainSide = @{ Tier = 4; EngineFree = $false; Roots = @('**/Source/ProceduralMountainSide') }
         OGSimulationUnreal     = @{ Tier = 5; EngineFree = $false; Roots = @('**/Source/OGSimulationUnreal')
                                     MayNotInclude = @('OGNet', 'OGSimHostStd') }

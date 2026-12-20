@@ -122,36 +122,6 @@ the engine's end-of-physics sync moved it to the interpolated result.
 
 ---
 
-## G-06 — `kRideHeightMirror` mirrors `m_movementStaticData.rideHeight`; change both together
-
-**Site:** `static constexpr float kRideHeightMirror = 10.f;` in the constructor.
-
-> ⚠ THE 10.f MIRRORS `m_movementStaticData.rideHeight` (`SimulatableBrawlerTypes.h`, the
-> one place it is authored) exactly as the 42/96 capsule dimensions mirror
-> `InitCapsuleSize` above — the sub-simulation is engine-free and cannot read this file,
-> so the pairing is maintained by hand. CHANGE BOTH TOGETHER or the character walks with
-> its feet 10 cm into, or 10 cm above, the floor.
-
-**What breaks if the tag moves.** Nothing checks the pair. `rideHeight` is a constructor argument
-of a runtime-built `StaticData`, so a `static_assert` cannot reach it.
-
----
-
-## G-07 — `RebuildHumanoidMesh` ends by re-applying the brawler tint; never drop the call
-
-**Site:** `ApplyBrawlerColor();` at the end of `RebuildHumanoidMesh`.
-
-> ⛔ MUST BE LAST. Every createSection above sets the BASE material, so a rebuild
-> silently reverts the brawler tint. This re-applies it. Do not move this above
-> the sections, and do not drop it when adding a fourth section.
-
-**Consequence.** Without it every rebuild leaves the mesh in the base material, and the tint the
-scoreboard's swatch column matches is gone from the world. The **ordering** half ("do not move
-this above the sections") is an ordering prohibition a tag cannot stop; it is kept, untagged, in
-the rationale §4.
-
----
-
 ## G-09 — `RingoutScore` replicates with a plain `DOREPLIFETIME`, never `COND_OwnerOnly`
 
 **Site:** `DOREPLIFETIME(AOGBrawlerUECharacter, RingoutScore);`.
@@ -218,17 +188,6 @@ substituting the pawn's id here still compiles.
 **Correction (og-input-latency P7-4).** The tint's self-call is no longer in `PossessedBy`: it is the
 last statement of `SetAuthoritativeSimCharacterId` (G-22), for the same reason. The prohibition here is
 unchanged.
-
----
-
-## G-13 — the material parameter is named `Color`, once, at this write site
-
-**Site:** `HumanoidColorMID->SetVectorParameterValue(TEXT("Color"), GetBrawlerColor());` in
-`ApplyBrawlerColor` (the value was the `BrawlerColor` member until og-input-latency P7-4).
-
-> `Color` is BasicShapeMaterial's vector parameter. A wrong name here fails
-> SILENTLY — the mesh renders in the base tint and nothing logs — so it is
-> named once, at this single write site, rather than being spread around.
 
 ---
 
@@ -321,8 +280,10 @@ C++ write on the authority, so this call is the only one that tints the authorit
 id exists.
 
 **Consequence.** Without it, on a listen server or in standalone, every brawler renders in white on
-the authority. `RebuildHumanoidMesh`'s call (G-07) runs in `PostInitializeComponents`, before the id
-is assigned, when `GetBrawlerColor()` still returns `FLinearColor::White`. The scoreboard is not
+the authority. The other authority-side call, right after the presenter is created in
+`PostInitializeComponents`, runs before the id is assigned, when `GetBrawlerColor()` still returns
+`FLinearColor::White` (it took the place of `RebuildHumanoidMesh`'s call, now the `debug` presenter's
+own G-02, when the mesh moved there; rationale §4). The scoreboard is not
 affected: it calls `GetBrawlerColor()` when it draws, so its swatch shows the palette colour while
 the mesh beside it stays white.
 
@@ -335,6 +296,31 @@ standalone shows it.
 ## §R — Retired ids
 
 ⛔ **Spent forever.** This number may not appear as a `⛔G-nn` tag again.
+
+### G-06 — RETIRED (2026-12-20): moved to `OGBrawlerDebugPresenterComponent-guards.md` G-01
+
+**Was:** *`kRideHeightMirror` mirrors `m_movementStaticData.rideHeight`; change both together*. The site was
+`static constexpr float kRideHeightMirror = 10.f;` in the constructor.
+
+**Why it retired.** The humanoid mesh and its placement moved into the `debug` presenter's component, whose `OnRegister`
+now holds the constant, with this entry's text as that file's G-01.
+
+### G-07 — RETIRED (2026-12-20): moved to `OGBrawlerDebugPresenterComponent-guards.md` G-02
+
+**Was:** *`RebuildHumanoidMesh` ends by re-applying the brawler tint; never drop the call*. The site was
+`ApplyBrawlerColor();` at the end of `RebuildHumanoidMesh`.
+
+**Why it retired.** `RebuildHumanoidMesh` moved into the `debug` presenter's component, and its last statement is
+that component's own `ApplyBrawlerColor();`, guarded there as G-02.
+
+### G-13 — RETIRED (2026-12-20): moved to `OGBrawlerDebugPresenterComponent-guards.md` G-03
+
+**Was:** *the material parameter is named `Color`, once, at this write site*. The site was
+`HumanoidColorMID->SetVectorParameterValue(TEXT("Color"), GetBrawlerColor());` in `ApplyBrawlerColor`.
+
+**Why it retired.** The dynamic material instance moved into the `debug` presenter's component, which writes the
+parameter in its own `ApplyBrawlerColor`, guarded there as G-03. The character's `ApplyBrawlerColor` now passes
+`GetBrawlerColor()` to the component's `SetBrawlerColor`.
 
 ### G-19 — RETIRED (og-brawler-bevy task 48, 2026-12-02): moved to og-brawler's `BrawlerCameraDirector-guards.md` G-01
 

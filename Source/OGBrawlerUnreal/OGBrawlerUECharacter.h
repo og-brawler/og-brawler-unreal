@@ -12,8 +12,6 @@
 #include "OGBrawler/DAttackCamera.h"
 
 #include "Runtime/Engine/Classes/Components/SplineComponent.h"
-#include "ProceduralMeshComponent/Public/ProceduralMeshComponent.h"
-#include "OGBrawler/CharacterVisualizationData.h"
 
 #include <functional>
 #include <optional>
@@ -27,7 +25,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
-class UMaterialInterface;
+class UOGBrawlerPresenterComponent;
 struct FInputActionValue;
 
 class AOGBrawlerUECharacter;
@@ -63,11 +61,8 @@ class AOGBrawlerUECharacter : public APawn
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	UOGBrawlerInputCollectionComponent* InputCollection;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Visualization", meta = (AllowPrivateAccess = "true"))
-	UProceduralMeshComponent* HumanoidMesh;
-
-	UPROPERTY()
-	UMaterialInterface* HumanoidBaseMaterial = nullptr;
+	UPROPERTY(VisibleInstanceOnly, Transient, Category = "Visualization")
+	UOGBrawlerPresenterComponent* Presenter = nullptr;
 
 	UPROPERTY()
 	class UPhysicalMaterial* CapsulePhysicalMaterial = nullptr;
@@ -84,14 +79,9 @@ class AOGBrawlerUECharacter : public APawn
 	UFUNCTION()
 	void OnRep_SimCharacterIdValue();
 
-	UPROPERTY(Transient)
-	UMaterialInstanceDynamic* HumanoidColorMID = nullptr;
-
 	void ApplyBrawlerColor();
 
-	HumanoidVisualization m_humanoidViz;
-
-	void RebuildHumanoidMesh();
+	void OnPresenterSelectionChanged();
 
 	UEnhancedInputComponent* m_inputComponent = nullptr;
 
@@ -141,6 +131,8 @@ protected:
 	virtual void PostInitializeComponents() override;
 
 	virtual void BeginPlay();
+
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	virtual void PossessedBy(AController* NewController) override;
 
