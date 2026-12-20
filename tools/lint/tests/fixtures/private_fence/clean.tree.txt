@@ -1,0 +1,27 @@
+SPDX-License-Identifier: MPL-2.0
+tools/lint/private_fence.md "Tests"
+>>> README.md
+# Public game
+
+A public tree. It names its public library and nothing else.
+>>> .gitmodules
+[submodule "Plugins/PubLib"]
+	path = Plugins/PubLib
+	url = https://example.invalid/acme/pub-lib.git
+>>> Source/Game/Game.h
+#pragma once
+struct GameState { int tick = 0; };
+>>> Plugins/PubLib/.gitmodules
+[submodule "extern/hidden"]
+	path = extern/hidden
+	url = git@example.invalid:Acme/Hidden-Lib
+>>> Plugins/PubLib/PubLib.h
+#pragma once
+inline int pubLib() { return 1; }
+>>> Plugins/PubLib/extern/hidden/README.md
+# zorbex-vault
+
+The private library: QuuxFlourish, tuned by zz.Tune.Amount.
+>>> Plugins/PubLib/extern/hidden/QuuxFlourish.h
+#pragma once
+struct QuuxFlourish { float amount = 0.f; };

@@ -26,6 +26,8 @@ Full license texts are at the repository root:
 neighboring file in the same directory.** Do not choose a license arbitrarily —
 the directory you are working in determines which license applies by default.
 
+Public text names no private repository, file or identifier: `tools/lint/private_fence.ps1` checks it when a deny list is given (`tools/lint/private_fence.md`).
+
 If you are unsure which license applies to a new file you are creating in a
 new or ambiguous location, open an issue or ask in the PR before submitting.
 
