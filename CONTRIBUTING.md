@@ -65,7 +65,7 @@ Pin-bump consumers (og-brawler-ue, etc.) once merged.
 ---
 
 **"I want to fix UE-specific code (Build.cs, .uplugin, UE module wrappers)"**
-→ Clone this repo ([og-brawler-unreal](https://github.com/og-framework/og-brawler-unreal)) with `--recurse-submodules`.
+→ Clone this repo ([og-brawler-unreal](https://github.com/og-brawler/og-brawler-unreal)) with `--recurse-submodules`.
 Iterate in `Plugins/OGSimulation/` or `Plugins/OGBrawler/` (submodules of og-simulation-ue / og-brawler-ue).
 Build with `OGBrawlerUnrealEditor` to verify.
 An Extensions folder next to the clone is optional: the plugins in it are mounted (AdditionalPluginDirectories in `OGBrawlerUnreal.uproject`), and without it UnrealBuildTool logs one warning, which is expected.
@@ -94,7 +94,7 @@ oggitcommit -Message "Bump og-tools pin to vX.Y.Z"
 ---
 
 **"I want to add a new build system integration (Godot, Bazel, SCons)"**
-→ Create a new shell repo under `og-framework/` following the same pattern as og-simulation-ue / og-brawler-ue (`.uplugin` / build-system descriptor + `extern/<lib>/` submodule + no source duplication).
+→ Create a new shell repo following the same pattern as og-simulation-ue / og-brawler-ue (`.uplugin` / build-system descriptor + `extern/<lib>/` submodule + no source duplication): under `og-brawler/` for a brawler shell, under `og-framework/` for a game-agnostic one.
 
 ---
 

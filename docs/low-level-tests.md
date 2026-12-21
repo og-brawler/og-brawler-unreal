@@ -312,7 +312,7 @@ breaking one doesn't block work on the other.
 
 The og-framework repo refactor (completed) splits the test source into dedicated
 repositories: [`og-simulation-tests`](https://github.com/og-framework/og-simulation-tests)
-and [`og-brawler-tests`](https://github.com/og-framework/og-brawler-tests).
+and [`og-brawler-tests`](https://github.com/og-brawler/og-brawler-tests).
 The LLT targets in `og-brawler-unreal` consume test source from those repos via
 submodules rather than from inside the plugin trees:
 

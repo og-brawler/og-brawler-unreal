@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 # OG Brawler Unreal
 
-Unreal Engine 5.x game project integrating the [og-framework](https://github.com/og-framework) simulation and brawler layers. Demonstrates server-authoritative deterministic simulation with client-side prediction in a multiplayer game. Also serves as the canonical host for the UE Low-Level Test targets that exercise both libraries without editor startup.
+Unreal Engine 5.x game project integrating the simulation layer from [og-framework](https://github.com/og-framework) and the brawler layer from [og-brawler](https://github.com/og-brawler). Demonstrates server-authoritative deterministic simulation with client-side prediction in a multiplayer game. Also serves as the canonical host for the UE Low-Level Test targets that exercise both libraries without editor startup.
 
 > **Note:** This repository bundles the project's full `Content/` directory (excluding StarterContent) so the default map loads on first clone. Bundled Epic-licensed assets (Mannequin, ThirdPerson template) remain under the [Unreal Engine EULA](https://www.unrealengine.com/eula); source code is mixed-licensed (BUSL-1.1 / MPL-2.0) — see [`LICENSING.md`](LICENSING.md). See [`Content/LICENSE-NOTICE.md`](Content/LICENSE-NOTICE.md) for the asset/code licensing breakdown.
 
@@ -9,7 +9,7 @@ Unreal Engine 5.x game project integrating the [og-framework](https://github.com
 
 ## Position in the og-framework graph
 
-og-brawler-unreal sits at the **top of the dependency graph**, consuming all other og-framework repos.
+og-brawler-unreal sits at the **top of the dependency graph**, consuming the og-framework and og-brawler repos below.
 
 ```
 og-simulation ──────────────────────────────────────────┐
@@ -26,11 +26,11 @@ og-tools ───────────────────────�
 | Repo | Role |
 |---|---|
 | [og-simulation](https://github.com/og-framework/og-simulation) | Pure C++ simulation core |
-| [og-brawler](https://github.com/og-framework/og-brawler) | Pure C++ brawler core |
+| [og-brawler](https://github.com/og-brawler/og-brawler) | Pure C++ brawler core |
 | [og-simulation-ue](https://github.com/og-framework/og-simulation-ue) | UE plugin at `Plugins/OGSimulation/` |
-| [og-brawler-ue](https://github.com/og-framework/og-brawler-ue) | UE plugin at `Plugins/OGBrawler/` |
+| [og-brawler-ue](https://github.com/og-brawler/og-brawler-ue) | UE plugin at `Plugins/OGBrawler/` |
 | [og-simulation-tests](https://github.com/og-framework/og-simulation-tests) | Test source at `Source/OGSimulationTests/extern/` |
-| [og-brawler-tests](https://github.com/og-framework/og-brawler-tests) | Test source at `Source/OGBrawlerTests/extern/` |
+| [og-brawler-tests](https://github.com/og-brawler/og-brawler-tests) | Test source at `Source/OGBrawlerTests/extern/` |
 | [og-tests-cmake-runner](https://github.com/og-framework/og-tests-cmake-runner) | Standalone CMake test harness (no UE needed) |
 | [og-tools](https://github.com/og-framework/og-tools) | PowerShell toolkit at `tools/og-tools/` |
 
@@ -49,7 +49,7 @@ og-tools ───────────────────────�
 ### Clone with submodules
 
 ```bash
-git clone --recurse-submodules https://github.com/og-framework/og-brawler-unreal.git
+git clone --recurse-submodules https://github.com/og-brawler/og-brawler-unreal.git
 ```
 
 If already cloned without `--recurse-submodules`:
@@ -125,7 +125,7 @@ See [`docs/low-level-tests.md`](docs/low-level-tests.md) for full LLT details an
 Plugins/
   OGSimulation/        Submodule — og-framework/og-simulation-ue (modules OGSimulation, OGSimulationJolt,
                        OGSimulationUnreal, OGSimulationJoltUnreal)  [MPL-2.0]
-  OGBrawler/           Submodule — og-framework/og-brawler-ue (modules OGBrawler, OGBrawlerPresentationUnreal)
+  OGBrawler/           Submodule — og-brawler/og-brawler-ue (modules OGBrawler, OGBrawlerPresentationUnreal)
 Source/
   OGBrawlerUnreal/     Main game module                  [BUSL-1.1]
   dVolume/             Volume simulation module           [MPL-2.0]

@@ -11,7 +11,7 @@ End-to-end setup checklist for cloning, building, and running the project in UE 
 - **Visual Studio 2022** with the "Desktop development with C++" and ".NET desktop development" workloads.
 - **CMake 3.20+** — only needed for standalone framework tests (step 8).
 - **Git 2.13+** with submodule support.
-- **GitHub access** to the `og-framework` org (to clone submodules).
+- **GitHub access** to the `og-framework` org, to clone the private og-net submodule. The brawler repos are public under the `og-brawler` org and need no access.
 
 ## 2. One-time git config
 
@@ -29,7 +29,7 @@ See [`docs/cross-repo-dev-loop.md` §3](cross-repo-dev-loop.md#3-recommended-git
 ## 3. Clone with submodules
 
 ```bash
-git clone --recurse-submodules https://github.com/og-framework/og-brawler-unreal.git C:\dev\og-brawler-unreal
+git clone --recurse-submodules https://github.com/og-brawler/og-brawler-unreal.git C:\dev\og-brawler-unreal
 ```
 
 If you already cloned without `--recurse-submodules`, recover with:
