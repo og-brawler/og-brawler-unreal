@@ -31,7 +31,7 @@ og-tools ───────────────────────�
 | [og-brawler-ue](https://github.com/og-brawler/og-brawler-ue) | UE plugin at `Plugins/OGBrawler/` |
 | [og-simulation-tests](https://github.com/og-framework/og-simulation-tests) | Test source at `Source/OGSimulationTests/extern/` |
 | [og-brawler-tests](https://github.com/og-brawler/og-brawler-tests) | Test source at `Source/OGBrawlerTests/extern/` |
-| [og-tests-cmake-runner](https://github.com/og-framework/og-tests-cmake-runner) | Standalone CMake test harness (no UE needed) |
+| [og-tests-cmake-runner](https://github.com/og-brawler/og-tests-cmake-runner) | Standalone CMake test harness (no UE needed) |
 | [og-tools](https://github.com/og-framework/og-tools) | PowerShell toolkit at `tools/og-tools/` |
 
 ---

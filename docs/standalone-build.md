@@ -2,7 +2,7 @@
 # Standalone Build
 
 > **Moved.** The standalone CMake build now lives in
-> [og-tests-cmake-runner](https://github.com/og-framework/og-tests-cmake-runner).
+> [og-tests-cmake-runner](https://github.com/og-brawler/og-tests-cmake-runner).
 >
 > See [cross-repo-dev-loop.md](cross-repo-dev-loop.md) section 10 for the two
 > test paths (CMake standalone vs. UE Low-Level Tests).

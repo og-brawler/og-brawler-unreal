@@ -42,7 +42,7 @@ og-tools (PowerShell toolkit) ────────────────�
 | [og-brawler-ue](https://github.com/og-brawler/og-brawler-ue) | UE shell | `.uplugin` + `Build.cs`; compiles og-brawler via submodule |
 | [og-simulation-tests](https://github.com/og-framework/og-simulation-tests) | test source | Catch2 tests for og-simulation (source dist — not standalone-buildable) |
 | [og-brawler-tests](https://github.com/og-brawler/og-brawler-tests) | test source | Catch2 tests for og-brawler (source dist) |
-| [og-tests-cmake-runner](https://github.com/og-framework/og-tests-cmake-runner) | CMake harness | Assembles all 4 pure-source repos + Catch2 into one CMake tree |
+| [og-tests-cmake-runner](https://github.com/og-brawler/og-tests-cmake-runner) | CMake harness | Assembles all 4 pure-source repos + Catch2 into one CMake tree |
 | [og-tools](https://github.com/og-framework/og-tools) | PowerShell module | Cross-repo status, sync, stage, commit, push, diff, LLT |
 | [og-brawler-unreal](https://github.com/og-brawler/og-brawler-unreal) | UE project | Game + LLT targets; consumes all framework repos via submodules |
 
@@ -74,7 +74,7 @@ og-brawler-unreal/
 Clone og-tests-cmake-runner. It submodules all 4 pure-source repos + Catch2 + og-tools.
 
 ```powershell
-git clone --recurse-submodules https://github.com/og-framework/og-tests-cmake-runner
+git clone --recurse-submodules https://github.com/og-brawler/og-tests-cmake-runner
 cd og-tests-cmake-runner
 Import-Module .\tools\og-tools\og-framework.psd1 -Force
 oggitstatus
@@ -296,7 +296,7 @@ Or, batch via `oggitstatus` to enumerate just the repos that hold the feature br
 
 ```powershell
 oggitstatus | Where-Object Branch -eq 'feature/<name>' | ForEach-Object {
-    $owner = if ($_.Name -like 'og-brawler*') { 'og-brawler' } else { 'og-framework' }
+    $owner = if ($_.Name -like 'og-brawler*' -or $_.Name -eq 'og-tests-cmake-runner') { 'og-brawler' } else { 'og-framework' }
     gh pr create --repo "$owner/$($_.Name)" `
         --base main --head feature/<name> `
         --title "<title>" --body "<body>"
@@ -314,7 +314,7 @@ oggitstatus | Where-Object Branch -eq 'feature/<name>' | ForEach-Object {
 | Submodule-behind after colleague's push | `oggitstatus` shows `submodule-behind` | Run `oggitsync` — it fetches + fast-forwards the entire tree. |
 | Push parent before children | Others' `git submodule update` fails — SHA missing on remote | `oggitpush` walks deepest-first and handles this. If pushing manually: push og-simulation, og-brawler, then og-brawler-unreal. |
 | Pre-phase-E artifacts | `og-status.ps1`, `og-push-all.ps1`, `og-feature-start.ps1` not found | These scripts no longer exist. Use the og-tools cmdlets (`oggitstatus`, `oggitpush`, `New-OgFeatureBranch`). |
-| Temp-local-remote stale config | After pinning against a local-only commit, `git push` on the parent fails | Restore the canonical HTTPS origin URL: `git remote set-url origin https://github.com/og-brawler/<repo>` for og-brawler, og-brawler-ue, og-brawler-tests, og-brawler-unreal and og-brawler-bevy; `git remote set-url origin https://github.com/og-framework/<repo>` for og-simulation, og-simulation-ue, og-simulation-jolt, og-simulation-tests, og-sim-session, og-net, og-tools and og-tests-cmake-runner. |
+| Temp-local-remote stale config | After pinning against a local-only commit, `git push` on the parent fails | Restore the canonical HTTPS origin URL: `git remote set-url origin https://github.com/og-brawler/<repo>` for og-brawler, og-brawler-ue, og-brawler-tests, og-brawler-unreal, og-brawler-bevy and og-tests-cmake-runner; `git remote set-url origin https://github.com/og-framework/<repo>` for og-simulation, og-simulation-ue, og-simulation-jolt, og-simulation-tests, og-sim-session, og-net and og-tools. |
 | `oggitcommit` skips a repo | A child was committed manually; pin not advanced | The pre-pass detects `parent-behind` and stages the missing pin advance before committing. Re-run `oggitcommit` if you see it. |
 | LLT exe crashes without filter | Run `OGSimulationTests.exe` bare — crash in Engine test code | Always run with `[@og]` filter (engine-bundled tests require engine init). Use `oglltest simulation` which passes `[@og]` by default. See [low-level-tests.md](low-level-tests.md). |
 
