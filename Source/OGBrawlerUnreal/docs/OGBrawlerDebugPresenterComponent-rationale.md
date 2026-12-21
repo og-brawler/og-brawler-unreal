@@ -18,8 +18,8 @@ material and tint, `RebuildHumanoidMesh` and the facing block of `Tick`. It move
   `DebugPresenter` and made unique on the pawn: a switch creates the new component while the destroyed one may still
   hold its name until garbage collection.
 * **The character** owns the component: it creates it, calls `Present` every frame and pushes the tint
-  (`OGBrawlerUECharacter-rationale.md` §4). `Present` does nothing here: the facing runs from the component's own
-  tick (§4, §5).
+  (`OGBrawlerUECharacter-rationale.md` §4). `Present` only keeps the record's facing, which a brawler without live
+  input turns to; the turn itself runs from the component's own tick (§4, §5).
 
 ## 2. The component and its mesh
 
@@ -93,19 +93,25 @@ character pushes the brawler's colour right after creating it, in the same frame
 ## 4. The facing: `TurnToAim`
 
 `TurnToAim` turns the mesh to the brawler's aim. The component's `TickComponent` calls it every frame from the first,
-record or not (§5); the facing does not come from the record, so `Present` is empty.
+record or not (§5).
 
-**The same facing as before, from the same aim.** `TurnToAim` runs the code the character's `Tick` ran before the move,
-unchanged: the aim is `buildAimDirection()` of the pawn's input collection when that has an input component, and
-`simFrame::kForward` otherwise, and the same flatten, 1e-3 threshold, fallback to Unreal +Y and
-`dMathUtil::getRotationMatrix` turn the mesh. `buildAimDirection()` is called first and unconditionally, as it was. The
-input collection is the owner's `UOGBrawlerInputCollectionComponent`, found in `OnRegister`; without one, `TurnToAim`
-leaves the mesh as it is.
+**A brawler without live input turns to the record's `facing`.** `Present` keeps it as a direction, `PresentedFacing`
+(`Input.facing` applied to `simFrame::kForward`), and `TurnToAim` uses it when the input collection has no input component.
+The record's facing of such a brawler is the aim of its newest relayed input, or og-brawler's facing rule while nothing has
+been relayed (`BrawlerPresentation-rationale.md` §6), so the humanoid turns with its aim indicator. Until the first
+`Present`, and on a dedicated server, which never gets one, `PresentedFacing` is `simFrame::kForward`. Before 2026-12-21
+the humanoid of a remote brawler always faced `simFrame::kForward`.
 
-**Why not the record's `facing`.** The record holds the facing as a rotation about `simFrame::kTurnAxis`,
-`facingRotationOf(horizontalFacingOf(aim))`, and no field of it carries the 3D aim (`intent.aim` is a planar
-projection, and only for live input). Turning the mesh from that rotation is a different computation. A temporary probe
-on 2026-12-20 computed both:
+**A brawler with live input keeps the facing it had, from the same aim.** `TurnToAim` runs the code the character's
+`Tick` ran before the move, unchanged: the aim is `buildAimDirection()` of the pawn's input collection, and the same
+flatten, 1e-3 threshold, fallback to Unreal +Y and `dMathUtil::getRotationMatrix` turn the mesh. `buildAimDirection()`
+is called first and unconditionally, as it was. The input collection is the owner's
+`UOGBrawlerInputCollectionComponent`, found in `OnRegister`; without one, `TurnToAim` leaves the mesh as it is.
+
+**Why a brawler with live input does not use the record's `facing`.** The record holds the facing as a rotation about
+`simFrame::kTurnAxis`, `facingRotationOf(horizontalFacingOf(aim))`, and no field of it carries the 3D aim (the intent's
+`aimWorld` is a planar projection). Turning the mesh from that rotation is a different computation. A temporary probe on
+2026-12-20 computed both:
 
 * in a two-client run every frame was bit-equal, local and remote (about 5,600 frames each);
 * over 100,000 random horizontal aims 64 % were bit-equal and the largest difference was 0.087° of yaw. The quaternion
@@ -114,8 +120,8 @@ on 2026-12-20 computed both:
 * an aim within 1e-3 of vertical (only a look scheme with the camera straight down gives one) would face
   `simFrame::kForward`, og-brawler's `horizontalFacingOf` fallback, 90° from the Unreal +Y the code below keeps.
 
-So the humanoid does not read og-brawler's `FacingRule`; a remote brawler faces `simFrame::kForward` whatever the rule.
-Moving it onto the record's facing would change those cases, and is not done here.
+Moving a brawler with live input onto the record's facing would change those cases, and is not done here. A brawler without
+live input has no older facing to keep.
 
 **The facing crosses the frame edge (og-sim-metres-yup task 8).** The aim is in og-simulation axes. The humanoid mesh
 is UE-native data (design ruling Q6): its default forward `(0, 1, 0)` and the rotation built from it are UE-frame maths.
@@ -150,13 +156,14 @@ The mesh's rotation is a world rotation (`SetWorldRotation`), as it was: the cap
   created the subobject in the constructor: clients, a listen server and a dedicated server. A dedicated server renders
   nothing, but it builds the mesh, as before.
 * **Every frame, from the first**, on every peer, the component ticks and calls `TurnToAim`, as the character's `Tick`
-  turned the mesh every frame before the move. The facing reads the input collection, not the presentation record,
-  so it does not wait for one: the character calls `Present` only once a record exists, and a dedicated server
-  builds none.
+  turned the mesh every frame before the move. It does not wait for a presentation record: the character calls `Present`
+  only once a record exists, and a dedicated server builds none.
 * **The same point in the frame.** `OnRegister` puts the component's tick in the owner's tick group and makes the
   owner's actor tick its prerequisite, so it runs right after the character's `Tick`, where the facing block ran.
   The aim it reads is unchanged in between: `updateGameThreadCache`, called from that `Tick`, and the input callbacks,
-  dispatched in the controller's tick before the pawn's, are its only writers.
+  dispatched in the controller's tick before the pawn's, are its only writers. The character calls `Present` in that
+  `Tick`, so the facing of a brawler without live input is this frame's record's too.
 * **Measured** on 2026-12-20 in one join (server and two clients) with the code before the move and with this code:
   each brawler's first turn fell in its first tick on every peer, and every frame after it turned the mesh, in both.
-* `DeltaSeconds` is not used: the facing has no memory between frames.
+* `DeltaSeconds` is not used: the facing is not smoothed. A brawler without live input keeps its last record's facing in a
+  frame without one.

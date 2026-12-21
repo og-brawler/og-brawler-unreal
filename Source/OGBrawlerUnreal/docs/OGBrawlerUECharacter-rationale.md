@@ -318,8 +318,8 @@ guards G-06, G-07 and G-13 moved to that file's guards document (§R of this fil
   the world anchor. Without a record (no manager, no id, or no display state for the id yet; a
   dedicated server builds none) no `Present` runs that frame. The `debug` presenter turns the
   humanoid from its own tick, right after this `Tick` and every frame from the first, with the code
-  this `Tick` used to run, from the same aim, not from the record
-  (`OGBrawlerDebugPresenterComponent-rationale.md` §4, §5).
+  this `Tick` used to run: from the same live aim for a brawler with live input, and from the record's
+  `facing` for any other (`OGBrawlerDebugPresenterComponent-rationale.md` §4, §5).
 * **The switch.** The character subscribes to `FOGBrawlerPresenterRegistry::OnSelectionChanged` in
   `PostInitializeComponents` and unsubscribes in `EndPlay`. On the broadcast,
   `OnPresenterSelectionChanged` replaces its component with `FOGBrawlerPresenterRegistry::ReplacePresenter`
@@ -866,7 +866,7 @@ reads the aim plane from the same pose (og-simulationscheduler-withjolt task 19)
 
 **The humanoid's facing** (2026-12-20). `Tick` no longer turns a mesh. It builds the presentation record and calls the
 presenter's `Present` (§4); the `debug` presenter turns the humanoid from its own tick, right after this one, with the
-code and aim this section described. The
+code this section described, and for a brawler with live input the aim it described. The
 frame-edge crossing (og-sim-metres-yup task 8) and the yaw about Unreal +Z (og-sim-metres-yup task 26b), which this
 section explained, moved with the code: `OGBrawlerDebugPresenterComponent-rationale.md` §4.
 

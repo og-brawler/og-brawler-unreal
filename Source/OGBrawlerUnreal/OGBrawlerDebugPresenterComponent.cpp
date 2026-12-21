@@ -10,6 +10,7 @@
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent/Public/ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "OGBrawler/Presentation/BrawlerPresentationInput.h"
 #include "OGBrawlerPresentationUnreal/IOGBrawlerPresenter.h"
 #include "OGBrawlerUnreal/HumanoidMeshBuilder.h"
 #include "OGBrawlerUnreal/OGBrawlerInputCollectionComponent.h"
@@ -172,8 +173,9 @@ void UOGBrawlerDebugPresenterComponent::ApplyBrawlerColor()
 	}
 }
 
-void UOGBrawlerDebugPresenterComponent::Present(const brawlerPresentation::PresentationInput&, float)
+void UOGBrawlerDebugPresenterComponent::Present(const brawlerPresentation::PresentationInput& Input, float)
 {
+	PresentedFacing = Input.facing * simFrame::kForward;
 }
 
 void UOGBrawlerDebugPresenterComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -189,7 +191,7 @@ void UOGBrawlerDebugPresenterComponent::TurnToAim()
 
 	glm::vec3 worldAimDirection = InputCollection->buildAimDirection();
 
-	glm::vec3 tmpAimInput = simFrame::kForward;
+	glm::vec3 tmpAimInput = PresentedFacing;
 	if (InputCollection->hasInputComponent())
 		tmpAimInput = worldAimDirection;
 

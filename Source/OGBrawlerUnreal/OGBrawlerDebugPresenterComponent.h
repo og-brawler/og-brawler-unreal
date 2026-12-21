@@ -6,6 +6,8 @@
 #include "CoreMinimal.h"
 #include "OGBrawler/CharacterVisualizationData.h"
 #include "OGBrawlerPresentationUnreal/OGBrawlerPresenterComponent.h"
+#include "OGSimulation/SimulationFrame.h"
+#include "glm/vec3.hpp"
 
 #include "OGBrawlerDebugPresenterComponent.generated.h"
 
@@ -27,7 +29,7 @@ public:
 
 	void SetBrawlerColor(const FLinearColor& Color);
 
-	virtual void Present(const brawlerPresentation::PresentationInput&, float) override;
+	virtual void Present(const brawlerPresentation::PresentationInput& Input, float) override;
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
@@ -52,6 +54,8 @@ private:
 	FLinearColor BrawlerColor = FLinearColor::White;
 
 	HumanoidVisualization m_humanoidViz;
+
+	glm::vec3 PresentedFacing = simFrame::kForward;
 
 	void RebuildHumanoidMesh();
 

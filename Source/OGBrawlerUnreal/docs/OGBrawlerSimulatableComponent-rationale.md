@@ -446,7 +446,7 @@ The movement draw is the pass's largest, so off must cost one bool read (the shi
 character per frame; og-brawler-tests' `PresentationDrawListTest.cpp` records about 80 draw calls for a standing brawler). The
 same reasoning is written at `brawlerMovementVisualization::visualize` and in `ScoreboardDisplay-rationale.md` §4. The
 facing rule (`BrawlerPresentation-rationale.md` §6) is passed as `brawlerPresentation::kDefaultFacingRule`, the legacy
-forward facing: Unreal draws a remote character as it did. The legacy per-enemy range arcs
+forward facing: Unreal draws a remote character that way until its first relayed input arrives. The legacy per-enemy range arcs
 (`DAttackTargetVisualization.legacyEnemyRangeArcsEnabled`) are off by default; the block-prediction pass is the primary
 view and the arcs remain for A/B comparison. The target and block-prediction states share one query-volume list, which
 holds the one volume `initializeWithManager` registers (§24) through `brawlerPresentation::registerVizVolumes`; the list lives
